@@ -911,6 +911,41 @@
     return tryBrowserFallback();
   }
 
+  window.__AGY_REMOVE_BG_PENDING__ = window.__AGY_REMOVE_BG_PENDING__ || {};
+  window.__AGY_RECEIVE_REMOVE_BG__ = (res) => {
+    if (!res || !res.reqId) return;
+    const entry = window.__AGY_REMOVE_BG_PENDING__[res.reqId];
+    if (!entry) return;
+    delete window.__AGY_REMOVE_BG_PENDING__[res.reqId];
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.resolve(res);
+  };
+
+  function hasDaemonAiRemoveBg() {
+    return Boolean(window.agyRemoveBg && window.__AGY_DAEMON_CAPS__ && window.__AGY_DAEMON_CAPS__.aiRemoveBg);
+  }
+
+  function removeSubjectBackgroundRemote(opts) {
+    if (!hasDaemonAiRemoveBg()) {
+      return Promise.resolve({ ok: false, unavailable: true, error: 'Daemon chưa có bộ tách chủ thể AI (hãy khởi động lại Antigravity).' });
+    }
+    return new Promise((resolve) => {
+      const reqId = 'rmbg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const timer = setTimeout(() => {
+        delete window.__AGY_REMOVE_BG_PENDING__[reqId];
+        resolve({ ok: false, fallback: true, error: 'Quá thời gian tách chủ thể AI.' });
+      }, 48000);
+      window.__AGY_REMOVE_BG_PENDING__[reqId] = { timer, resolve };
+      try {
+        window.agyRemoveBg(JSON.stringify({ reqId, ...(opts || {}) }));
+      } catch (e) {
+        clearTimeout(timer);
+        delete window.__AGY_REMOVE_BG_PENDING__[reqId];
+        resolve({ ok: false, fallback: true, error: 'Lỗi gọi bộ tách chủ thể AI.' });
+      }
+    });
+  }
+
   function buildThemeFromPalette(baseTheme, pal) {
     const base = baseTheme || THEMES[DEFAULT_THEME_KEY] || {};
     const p = pal || {};
@@ -3531,7 +3566,9 @@
     const pModalBg = th.modalBg || (isLight ? 'rgba(248, 250, 252, 0.98)' : 'rgba(16, 12, 14, 0.98)');
 
     let gridSize = [16, 24, 32, 48].includes(Number(opts.initialGridSize)) ? Number(opts.initialGridSize) : 32;
-    let removeBg = Boolean(opts.initialRemoveBg);
+    let removeBg = opts.initialRemoveBg !== undefined ? Boolean(opts.initialRemoveBg) : true;
+    let aiAlreadyCut = Boolean(opts.initialAiCut);
+    let sourceRawDataUrl = String(opts.initialDataUrl || '');
     let bgTol = 34;
     let maxColors = 16;
     let autoOutline = false;
@@ -3587,6 +3624,7 @@
               <button id="agy-px-trim" type="button" style="padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid ${pBorder};background:${pBtnBg};color:${pText};">✂️ Cắt sát</button>
               <button id="agy-px-flip" type="button" style="padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid ${pBorder};background:${pBtnBg};color:${pText};">⇄ Lật ngang</button>
               <button id="agy-px-outline-btn" type="button" style="padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid ${pBorder};background:${pBtnBg};color:${pText};">⬛ +Viền 1px</button>
+              <button id="agy-px-ai-cutout" type="button" title="Dùng AI cục bộ (U2-NetP) tách người/vật thể khỏi ảnh nền phức tạp" style="padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid ${th.primary};background:${th.glow};color:${pText};font-weight:600;">✨ Tách chủ thể AI</button>
               <button id="agy-px-clear" type="button" style="padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:${isLight ? '#b91c1c' : '#fca5a5'};">🗑️ Xóa</button>
               <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:${pMuted};cursor:pointer;">
                 <input id="agy-px-grid-toggle" type="checkbox" checked style="accent-color:${th.primary};cursor:pointer;" />
@@ -3625,7 +3663,7 @@
 
               <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:${pText};cursor:pointer;">
                 <input id="agy-px-rmbg" type="checkbox" ${removeBg ? 'checked' : ''} style="accent-color:${th.primary};cursor:pointer;" />
-                Tự tách nền đơn sắc ở viền ảnh
+                Tự tách chủ thể (AI / nền đơn sắc)
               </label>
 
               <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:${pMuted};">
@@ -3786,7 +3824,7 @@
       wctx.drawImage(sourceImg, 0, 0, wW, wH);
       const wData = wctx.getImageData(0, 0, wW, wH);
 
-      if (removeBg) {
+      if (removeBg && !aiAlreadyCut) {
         removeSolidBorderBg(wData, bgTol);
         wctx.putImageData(wData, 0, 0);
       }
@@ -3822,8 +3860,10 @@
       rebuildSwatches();
     }
 
-    function loadSourceDataUrl(dataUrl, label) {
+    function loadSourceDataUrl(dataUrl, label, isAiCut) {
       if (!dataUrl) return;
+      sourceRawDataUrl = dataUrl;
+      aiAlreadyCut = Boolean(isAiCut);
       const img = new Image();
       img.onload = () => {
         sourceImg = img;
@@ -3832,6 +3872,28 @@
       };
       img.onerror = () => setPxStatus('Không đọc được ảnh này.', true);
       img.src = dataUrl;
+    }
+
+    async function runAiCutoutInsideStudio(rawDataUrl, rawUrl) {
+      if (!hasDaemonAiRemoveBg()) {
+        setPxStatus('Chưa kết nối AI tách chủ thể — hãy khởi động lại Antigravity để bật.', true);
+        return false;
+      }
+      setPxStatus('✨ Đang tách chủ thể bằng AI...', false);
+      const res = await removeSubjectBackgroundRemote({
+        dataUrl: rawDataUrl || '',
+        url: rawUrl || '',
+        maxDim: 384,
+        preferPng: true,
+        force: true,
+        pad: 2
+      });
+      if (res && res.ok && res.dataUrl) {
+        loadSourceDataUrl(res.dataUrl, `✨ Đã tách chủ thể AI (${res.width}×${res.height})!`, true);
+        return true;
+      }
+      setPxStatus((res && res.error) ? res.error : 'Tách chủ thể AI thất bại.', true);
+      return false;
     }
 
     function setActiveTool(nextTool) {
@@ -4110,8 +4172,18 @@
       rebuildSwatches();
     });
 
+    backdrop.querySelector('#agy-px-ai-cutout').addEventListener('click', async () => {
+      if (!sourceRawDataUrl) {
+        setPxStatus('Hãy nạp 1 ảnh hoặc link trước khi tách chủ thể AI.', true);
+        return;
+      }
+      await runAiCutoutInsideStudio(sourceRawDataUrl, '');
+    });
+
     backdrop.querySelector('#agy-px-clear').addEventListener('click', () => {
       sourceImg = null;
+      sourceRawDataUrl = '';
+      aiAlreadyCut = false;
       pctx.clearRect(0, 0, gridSize, gridSize);
       pushUndo();
       renderDisplay();
@@ -4125,13 +4197,17 @@
         setPxStatus('Link phải bắt đầu bằng https:// hoặc http://', true);
         return;
       }
+      if (removeBg && hasDaemonAiRemoveBg()) {
+        const ok = await runAiCutoutInsideStudio('', u);
+        if (ok) return;
+      }
       setPxStatus('Đang tải ảnh từ link...', false);
       const res = await fetchRemoteImageAsDataUrl(u);
       if (!res.ok || !res.dataUrl) {
         setPxStatus(res.corsBlocked ? 'Host chặn CORS — hãy upload ảnh hoặc khởi động lại app.' : (res.error || 'Không tải được ảnh.'), true);
         return;
       }
-      loadSourceDataUrl(res.dataUrl, 'Đã chuyển ảnh sang lưới Pixel!');
+      loadSourceDataUrl(res.dataUrl, 'Đã chuyển ảnh sang lưới Pixel!', false);
     }
     if (urlLoadBtn) urlLoadBtn.addEventListener('click', loadFromUrlInsideStudio);
     if (urlInput) {
@@ -4147,7 +4223,14 @@
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         const r = new FileReader();
-        r.onload = () => loadSourceDataUrl(String(r.result || ''), 'Đã nạp file vào khung Pixel!');
+        r.onload = async () => {
+          const dUrl = String(r.result || '');
+          if (removeBg && hasDaemonAiRemoveBg()) {
+            const ok = await runAiCutoutInsideStudio(dUrl, '');
+            if (ok) return;
+          }
+          loadSourceDataUrl(dUrl, 'Đã nạp file vào khung Pixel!', false);
+        };
         r.readAsDataURL(f);
         e.target.value = '';
       });
@@ -4203,7 +4286,7 @@
     }, 380);
 
     if (opts.initialDataUrl) {
-      loadSourceDataUrl(opts.initialDataUrl, 'Đã chuyển sang lưới Pixel!');
+      loadSourceDataUrl(opts.initialDataUrl, aiAlreadyCut ? '✨ Đã tách chủ thể AI & chuyển sang lưới Pixel!' : 'Đã chuyển sang lưới Pixel!', aiAlreadyCut);
     } else {
       pushUndo();
       renderDisplay();
@@ -4855,9 +4938,9 @@
                     <input id="agy-pet-auto-trim" type="checkbox" ${window.__AGY_PET_TRIM__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
                     Tự cắt phần thừa
                   </label>
-                  <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự xóa nền trắng/đen/đơn sắc ở 4 mép ảnh trước khi cắt">
-                    <input id="agy-pet-rmbg" type="checkbox" ${window.__AGY_PET_RMBG__ ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
-                    Tách nền đơn sắc
+                  <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự tách người/nhân vật khỏi nền ảnh chụp bằng AI cục bộ (U2-NetP)">
+                    <input id="agy-pet-rmbg" type="checkbox" ${window.__AGY_PET_RMBG__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
+                    Tự tách chủ thể (AI)
                   </label>
                 </div>
                 <span id="agy-pet-status" style="font-size: 11.5px; color: ${mainTheme.primary};">${petCfg.type === 'custom' && petCustomUrl ? 'Đang dùng ảnh Pet riêng' : ''}</span>
@@ -4944,9 +5027,9 @@
                   <input id="agy-roof-auto-trim" type="checkbox" ${window.__AGY_ROOF_TRIM__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
                   Tự cắt phần thừa
                 </label>
-                <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự xóa nền trắng/đen/đơn sắc ở 4 mép ảnh">
-                  <input id="agy-roof-rmbg" type="checkbox" ${window.__AGY_ROOF_RMBG__ ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
-                  Tách nền đơn sắc
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự tách người/nhân vật khỏi nền ảnh chụp bằng AI cục bộ (U2-NetP)">
+                  <input id="agy-roof-rmbg" type="checkbox" ${window.__AGY_ROOF_RMBG__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
+                  Tự tách chủ thể (AI)
                 </label>
                 <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mLabel}; cursor: pointer;" title="Tự mở Khung Pixel Studio để chuyển sang lưới pixel & chấm sửa sau khi dán link hoặc upload">
                   <input id="agy-roof-open-studio" type="checkbox" ${window.__AGY_ROOF_OPEN_STUDIO__ ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
@@ -5541,11 +5624,12 @@
       if (rerender) renderThemePanels(container);
     }
 
-    function openRoofPixelEditor(initialDataUrl) {
-      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : Boolean(window.__AGY_ROOF_RMBG__);
+    function openRoofPixelEditor(initialDataUrl, isAiCut) {
+      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : (window.__AGY_ROOF_RMBG__ !== false);
       openPixelStudioModal({
         initialDataUrl: initialDataUrl || '',
         initialRemoveBg: wantRmbg,
+        initialAiCut: Boolean(isAiCut),
         initialGridSize: 32,
         onApply: (res) => {
           const ref = persistUploadedAsset(res.dataUrl, 'roof_px');
@@ -5598,30 +5682,59 @@
       });
     });
 
-    async function processRoofPetDataUrl(rawDataUrl) {
+    async function processRoofPetDataUrl(rawDataUrl, preAiCut) {
       const wantStudio = roofOpenStudioEl ? roofOpenStudioEl.checked : Boolean(window.__AGY_ROOF_OPEN_STUDIO__);
       const wantTrim = roofAutoTrimEl ? roofAutoTrimEl.checked : (window.__AGY_ROOF_TRIM__ !== false);
-      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : Boolean(window.__AGY_ROOF_RMBG__);
+      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : (window.__AGY_ROOF_RMBG__ !== false);
       const isAnim = rawDataUrl.startsWith('data:image/gif') || rawDataUrl.startsWith('data:image/svg+xml');
+      let workingUrl = rawDataUrl;
+      let usedAi = Boolean(preAiCut);
+
+      if (!isAnim && wantRmbg && !usedAi && hasDaemonAiRemoveBg()) {
+        showStatus(roofStatus, '✨ Đang tách chủ thể bằng AI...', false);
+        const aiRes = await removeSubjectBackgroundRemote({
+          dataUrl: workingUrl,
+          maxDim: wantStudio ? 384 : 256,
+          preferPng: true,
+          force: true,
+          pad: 1
+        });
+        if (aiRes && aiRes.ok && aiRes.dataUrl) {
+          workingUrl = aiRes.dataUrl;
+          usedAi = true;
+        }
+      }
+
       if (wantStudio && !isAnim) {
-        openRoofPixelEditor(rawDataUrl);
+        openRoofPixelEditor(workingUrl, usedAi);
+        return;
+      }
+      if (!isAnim && usedAi) {
+        const ref = persistUploadedAsset(workingUrl, 'roof_pet');
+        updateRoofPet({ type: 'custom', customImage: ref, enabled: true }, true);
+        const stEl = container.querySelector('#agy-roof-pet-status');
+        showStatus(stEl, '✨ Đã tách chủ thể bằng AI & áp dụng!', false);
         return;
       }
       if (!isAnim && (wantTrim || wantRmbg)) {
         showStatus(roofStatus, 'Đang cắt phần thừa Pixel Pet...', false);
-        const out = await autoTrimAndCutoutDataUrl(rawDataUrl, {
+        const out = await autoTrimAndCutoutDataUrl(workingUrl, {
           autoTrim: wantTrim,
           removeBg: wantRmbg,
           maxDim: 256,
           pad: 1,
           preferPng: true
         });
-        const ref = persistUploadedAsset(out.dataUrl || rawDataUrl, 'roof_pet');
+        const ref = persistUploadedAsset(out.dataUrl || workingUrl, 'roof_pet');
         updateRoofPet({ type: 'custom', customImage: ref, enabled: true }, true);
         const stEl = container.querySelector('#agy-roof-pet-status');
-        showStatus(stEl, out.trimmed ? `Đã cắt gọn (${out.width}×${out.height}px)!` : 'Đã áp dụng Pixel Pet!', false);
+        if (wantRmbg && !hasDaemonAiRemoveBg()) {
+          showStatus(stEl, 'Cần khởi động lại Antigravity để bật AI tách chủ thể ảnh chụp.', true);
+        } else {
+          showStatus(stEl, out.trimmed ? `Đã cắt gọn (${out.width}×${out.height}px)!` : 'Đã áp dụng Pixel Pet!', false);
+        }
       } else {
-        const ref = persistUploadedAsset(rawDataUrl, 'roof_pet');
+        const ref = persistUploadedAsset(workingUrl, 'roof_pet');
         updateRoofPet({ type: 'custom', customImage: ref, enabled: true }, true);
       }
     }
@@ -5632,7 +5745,7 @@
         if (!file) return;
         showStatus(roofStatus, 'Đang nạp Pixel Pet...', false);
         const reader = new FileReader();
-        reader.onload = () => processRoofPetDataUrl(String(reader.result || ''));
+        reader.onload = () => processRoofPetDataUrl(String(reader.result || ''), false);
         reader.readAsDataURL(file);
         e.target.value = '';
       });
@@ -5645,21 +5758,35 @@
         return;
       }
       const wantTrim = roofAutoTrimEl ? roofAutoTrimEl.checked : (window.__AGY_ROOF_TRIM__ !== false);
-      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : Boolean(window.__AGY_ROOF_RMBG__);
+      const wantRmbg = roofRmbgEl ? roofRmbgEl.checked : (window.__AGY_ROOF_RMBG__ !== false);
       const wantStudio = roofOpenStudioEl ? roofOpenStudioEl.checked : Boolean(window.__AGY_ROOF_OPEN_STUDIO__);
       if (!wantTrim && !wantRmbg && !wantStudio) {
         updateRoofPet({ type: 'custom', customImage: url, enabled: true }, true);
         return;
+      }
+      if (wantRmbg && hasDaemonAiRemoveBg()) {
+        showStatus(roofStatus, '✨ Đang tải link & tách chủ thể bằng AI...', false);
+        const aiRes = await removeSubjectBackgroundRemote({
+          url,
+          maxDim: wantStudio ? 384 : 256,
+          preferPng: true,
+          force: true,
+          pad: 1
+        });
+        if (aiRes && aiRes.ok && aiRes.dataUrl) {
+          await processRoofPetDataUrl(aiRes.dataUrl, true);
+          return;
+        }
       }
       showStatus(roofStatus, 'Đang tải & xử lý ảnh từ link...', false);
       const fetched = await fetchRemoteImageAsDataUrl(url);
       if (!fetched.ok || !fetched.dataUrl) {
         updateRoofPet({ type: 'custom', customImage: url, enabled: true }, true);
         const stEl = container.querySelector('#agy-roof-pet-status');
-        showStatus(stEl, fetched.corsBlocked ? 'Đã hiện ảnh gốc (khởi động lại app để bật cắt không giới hạn CORS).' : (fetched.error || 'Đã hiện ảnh gốc.'), true);
+        showStatus(stEl, fetched.corsBlocked ? 'Đã hiện ảnh gốc (khởi động lại app để bật tách AI & vượt CORS).' : (fetched.error || 'Đã hiện ảnh gốc.'), true);
         return;
       }
-      await processRoofPetDataUrl(fetched.dataUrl);
+      await processRoofPetDataUrl(fetched.dataUrl, false);
     }
     if (roofUrlApply) roofUrlApply.addEventListener('click', applyRoofPetUrl);
     if (roofUrlInput) {
@@ -5691,10 +5818,36 @@
         showStatus(petStatus, 'Đã lưu tên & câu thoại nhân vật!', false);
       });
     }
-    async function processMainPetDataUrl(rawDataUrl) {
+    async function processMainPetDataUrl(rawDataUrl, preAiCut) {
       const wantTrim = petAutoTrimEl ? petAutoTrimEl.checked : (window.__AGY_PET_TRIM__ !== false);
-      const wantRmbg = petRmbgEl ? petRmbgEl.checked : Boolean(window.__AGY_PET_RMBG__);
+      const wantRmbg = petRmbgEl ? petRmbgEl.checked : (window.__AGY_PET_RMBG__ !== false);
       const isAnim = rawDataUrl.startsWith('data:image/gif') || rawDataUrl.startsWith('data:image/svg+xml');
+      if (!isAnim && wantRmbg && !preAiCut && hasDaemonAiRemoveBg()) {
+        showStatus(petStatus, '✨ Đang tách chủ thể bằng AI...', false);
+        const aiRes = await removeSubjectBackgroundRemote({
+          dataUrl: rawDataUrl,
+          maxDim: 512,
+          preferPng: false,
+          force: true,
+          pad: 2
+        });
+        if (aiRes && aiRes.ok && aiRes.dataUrl) {
+          const ref = persistUploadedAsset(aiRes.dataUrl, 'pet');
+          updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
+          const stEl = container.querySelector('#agy-pet-status');
+          const kb = Math.round((aiRes.dataUrl.length * 0.75) / 1024);
+          showStatus(stEl, `✨ Đã tách chủ thể AI (${aiRes.width}×${aiRes.height}px, ~${kb} KB)!`, false);
+          return;
+        }
+      }
+      if (!isAnim && preAiCut) {
+        const ref = persistUploadedAsset(rawDataUrl, 'pet');
+        updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
+        const stEl = container.querySelector('#agy-pet-status');
+        const kb = Math.round((rawDataUrl.length * 0.75) / 1024);
+        showStatus(stEl, `✨ Đã tách chủ thể AI (~${kb} KB)!`, false);
+        return;
+      }
       if (!isAnim && (wantTrim || wantRmbg)) {
         showStatus(petStatus, 'Đang tự cắt phần thừa...', false);
         const out = await autoTrimAndCutoutDataUrl(rawDataUrl, {
@@ -5709,7 +5862,11 @@
         updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
         const stEl = container.querySelector('#agy-pet-status');
         const kb = Math.round((finalUrl.length * 0.75) / 1024);
-        showStatus(stEl, out.trimmed ? `Đã cắt phần thừa (${out.width}×${out.height}px, ~${kb} KB)!` : `Đã lưu Pet (~${kb} KB)!`, false);
+        if (wantRmbg && !hasDaemonAiRemoveBg()) {
+          showStatus(stEl, 'Cần khởi động lại Antigravity để bật AI tách chủ thể ảnh chụp.', true);
+        } else {
+          showStatus(stEl, out.trimmed ? `Đã cắt phần thừa (${out.width}×${out.height}px, ~${kb} KB)!` : `Đã lưu Pet (~${kb} KB)!`, false);
+        }
       } else {
         const ref = persistUploadedAsset(rawDataUrl, 'pet');
         updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
@@ -5721,7 +5878,7 @@
         if (!file) return;
         showStatus(petStatus, 'Đang tải Pet riêng...', false);
         const reader = new FileReader();
-        reader.onload = () => processMainPetDataUrl(String(reader.result || ''));
+        reader.onload = () => processMainPetDataUrl(String(reader.result || ''), false);
         reader.readAsDataURL(file);
         e.target.value = '';
       });
@@ -5734,20 +5891,34 @@
         return;
       }
       const wantTrim = petAutoTrimEl ? petAutoTrimEl.checked : (window.__AGY_PET_TRIM__ !== false);
-      const wantRmbg = petRmbgEl ? petRmbgEl.checked : Boolean(window.__AGY_PET_RMBG__);
+      const wantRmbg = petRmbgEl ? petRmbgEl.checked : (window.__AGY_PET_RMBG__ !== false);
       if (!wantTrim && !wantRmbg) {
         updatePet({ type: 'custom', customImage: url, enabled: true }, true);
         return;
+      }
+      if (wantRmbg && hasDaemonAiRemoveBg()) {
+        showStatus(petStatus, '✨ Đang tải link & tách chủ thể bằng AI...', false);
+        const aiRes = await removeSubjectBackgroundRemote({
+          url,
+          maxDim: 512,
+          preferPng: false,
+          force: true,
+          pad: 2
+        });
+        if (aiRes && aiRes.ok && aiRes.dataUrl) {
+          await processMainPetDataUrl(aiRes.dataUrl, true);
+          return;
+        }
       }
       showStatus(petStatus, 'Đang tải & cắt phần thừa từ link...', false);
       const fetched = await fetchRemoteImageAsDataUrl(url);
       if (!fetched.ok || !fetched.dataUrl) {
         updatePet({ type: 'custom', customImage: url, enabled: true }, true);
         const stEl = container.querySelector('#agy-pet-status');
-        showStatus(stEl, fetched.corsBlocked ? 'Đã hiện ảnh gốc (khởi động lại app để bật cắt không giới hạn CORS).' : (fetched.error || 'Đã hiện ảnh gốc.'), true);
+        showStatus(stEl, fetched.corsBlocked ? 'Đã hiện ảnh gốc (khởi động lại app để bật tách AI & vượt CORS).' : (fetched.error || 'Đã hiện ảnh gốc.'), true);
         return;
       }
-      await processMainPetDataUrl(fetched.dataUrl);
+      await processMainPetDataUrl(fetched.dataUrl, false);
     }
     if (petUrlApply) petUrlApply.addEventListener('click', applyPetUrl);
     if (petUrlInput) {

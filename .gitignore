@@ -1,6 +1,7 @@
-# Compiled runtime payload & user-uploaded media
+# Compiled runtime payload, cached AI models & user-uploaded media
 dist/
 user_assets/
+models/
 
 # Local runtime state, logs, PID locks & generated launchers
 theme_config.json

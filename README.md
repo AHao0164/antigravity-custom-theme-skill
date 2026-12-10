@@ -46,11 +46,11 @@ Turn any wallpaper, color palette, or custom character into a live, 60fps custom
   - Runs completely independently alongside the main pet, patrolling along the top edge of `.surface-composer` (`ResizeObserver`-anchored).
   - Built-in pixel pets (`Mèo Pixel`, `Corgi Pixel`, `Slime Pixel`), walk speed (`Chậm / Vừa / Nhanh`), crisp `image-rendering: pixelated` toggle, and horizontal spritesheet support (`1 / 2 / 4 / 6 / 8` frames).
 
-### 4. Auto-Trim, Solid-BG Cutout & Optional Pixel Studio Editor
+### 4. Local AI Subject Cutout, Auto-Trim & Optional Pixel Studio Editor
 - **CORS-Free Remote Image Fetch (`agyFetchImageUrl`):** Both daemons can safely fetch public `http/https` image URLs (with SSRF protection, magic-byte MIME verification, and 8 MB limit) so URL images can be processed and saved locally without browser CORS errors.
-- **Auto-Trim & Optional Solid-BG Cutout:** Automatically trims transparent margins around uploaded/linked pet images, with an optional border flood-fill solid-background remover (plus 1px edge feathering) while preserving animated GIFs/SVGs.
+- **Local AI Subject Background Removal (`scripts/remove_bg.py` + `agyRemoveBg`):** Uses the lightweight **U²-NetP ONNX** model (~4.5 MB, auto-cached into gitignored `models/` on first run via `onnxruntime` + `numpy` + `Pillow`) to accurately separate people, anime characters, or objects from complex real-world photo backgrounds in ~0.4s with zero paid APIs. Falls back gracefully to built-in Canvas solid-background removal + auto-trim if `onnxruntime` is not installed, while preserving animated GIFs/SVGs.
 - **Interactive Pixel Studio Modal (`🎨 Khung Pixel Studio`):**
-  - Optional converter & pixel-art editor for Mini Pixel Pet: convert any image/URL onto a `16×16`, `24×24`, `32×32`, or `48×48` grid with background-removal sensitivity slider, color palette reduction (`Original / 32 / 16 / 8` colors), optional `1px` dark outline, and optional automatic **2-frame bounce-walk spritesheet export**.
+  - Optional converter & pixel-art editor for Mini Pixel Pet: convert any image/URL onto a `16×16`, `24×24`, `32×32`, or `48×48` grid with one-click **✨ AI Subject Cutout**, background-removal sensitivity slider, color palette reduction (`Original / 32 / 16 / 8` colors), optional `1px` dark outline, and optional automatic **2-frame bounce-walk spritesheet export**.
   - Includes pixel-by-pixel drawing tools: Pencil, Eraser, Magic Wand BG Eraser, Bucket Fill, Eyedropper, auto-extracted swatches, 20-step Undo, Auto-Trim, Flip Horizontal, and live composer-bar preview.
 
 ### 5. Performance & Scroll Stability Overhaul
@@ -63,7 +63,7 @@ Turn any wallpaper, color palette, or custom character into a live, 60fps custom
 
 - **Antigravity** installed on Windows, macOS, or Linux
 - **Node.js >= 22** (uses built-in `WebSocket`, zero `npm install` required)
-- **Python 3.9+** (optional `Pillow` recommended for compressing large wallpapers)
+- **Python 3.9+** (`pip install pillow numpy onnxruntime` recommended for wallpaper compression and 100% local AI subject background removal)
 
 ---
 
@@ -146,12 +146,14 @@ antigravity-custom-theme-skill/
 │   └── theme_daemon.js          # Cross-platform CDP injector & asset/fetch bindings
 ├── scripts/
 │   ├── build_payload.py         # Compiles themes.json + core.js -> dist/theme_payload.js
+│   ├── remove_bg.py             # Local U2-NetP ONNX AI subject background removal
 │   ├── install-win-pipe.ps1     # Windows Zero-Port Pipe shortcut setup
 │   ├── install-win.ps1          # Windows legacy CDP daemon setup
 │   ├── install-unix.sh          # macOS LaunchAgent / Linux systemd user setup
 │   ├── uninstall.js             # Clean cross-platform removal
 │   └── verify_cdp.js            # Live CDP diagnostic & assertion check
 ├── dist/                        # Gitignored compiled runtime payload
+├── models/                      # Gitignored cached U2-NetP ONNX model (~4.5 MB)
 └── user_assets/                 # Gitignored user-uploaded wallpapers, avatars & pets
 ```
 

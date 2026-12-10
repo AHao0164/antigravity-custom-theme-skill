@@ -317,6 +317,76 @@ function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4) {
     });
 }
 
+async function runAiRemoveBg(opts) {
+    let dataUrl = String((opts && opts.dataUrl) || '');
+    const rawUrl = String((opts && opts.url) || '').trim();
+    if (!dataUrl && rawUrl) {
+        const fetched = await fetchRemoteImageDataUrl(rawUrl);
+        if (!fetched.ok || !fetched.dataUrl) {
+            return { ok: false, error: fetched.error || 'Không tải được ảnh từ link.' };
+        }
+        dataUrl = fetched.dataUrl;
+    }
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+        return { ok: false, error: 'Thiếu dữ liệu ảnh để tách chủ thể.' };
+    }
+    const scriptPath = path.join(ROOT_DIR, 'scripts', 'remove_bg.py');
+    if (!fs.existsSync(scriptPath)) {
+        return { ok: false, fallback: true, dataUrl, error: 'Không tìm thấy scripts/remove_bg.py.' };
+    }
+    const pyBin = process.platform === 'win32' ? 'python' : 'python3';
+    return new Promise((resolve) => {
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            resolve(val);
+        };
+        const child = spawn(pyBin, [scriptPath], {
+            cwd: ROOT_DIR,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            windowsHide: true,
+        });
+        let stdout = '';
+        let stderr = '';
+        const timer = setTimeout(() => {
+            try { child.kill(); } catch (_) {}
+            done({ ok: false, fallback: true, dataUrl, error: 'Quá thời gian tách chủ thể AI (45s).' });
+        }, 45000);
+        child.stdout.on('data', (c) => { stdout += c.toString('utf8'); });
+        child.stderr.on('data', (c) => { stderr += c.toString('utf8'); });
+        child.on('error', (err) => {
+            clearTimeout(timer);
+            done({ ok: false, fallback: true, dataUrl, error: err && err.message ? err.message : 'Không chạy được Python.' });
+        });
+        child.on('close', () => {
+            clearTimeout(timer);
+            try {
+                const parsed = JSON.parse(stdout.trim() || '{}');
+                if (parsed && parsed.ok && parsed.dataUrl) {
+                    done(parsed);
+                } else {
+                    done({ ok: false, fallback: true, dataUrl, error: (parsed && parsed.error) || stderr.trim() || 'Tách chủ thể thất bại.' });
+                }
+            } catch (_) {
+                done({ ok: false, fallback: true, dataUrl, error: stderr.trim() || 'Lỗi đọc kết quả tách chủ thể.' });
+            }
+        });
+        try {
+            child.stdin.end(JSON.stringify({
+                dataUrl,
+                maxDim: Number(opts && opts.maxDim) || 512,
+                preferPng: Boolean(opts && opts.preferPng),
+                force: opts && opts.force !== undefined ? Boolean(opts.force) : true,
+                pad: opts && opts.pad !== undefined ? Number(opts.pad) : 2,
+            }));
+        } catch (err) {
+            clearTimeout(timer);
+            done({ ok: false, fallback: true, dataUrl, error: err && err.message ? err.message : 'Lỗi gửi ảnh cho AI.' });
+        }
+    });
+}
+
 function buildInjectedSource() {
     if (!fs.existsSync(PAYLOAD_PATH)) {
         log(`Payload missing: ${PAYLOAD_PATH}`);
@@ -330,7 +400,7 @@ function buildInjectedSource() {
     }
     const payloadCode = fs.readFileSync(PAYLOAD_PATH, 'utf8');
     return (
-        `window.__AGY_DAEMON_CAPS__ = { userAssets: true, fetchImage: true, transport: 'pipe' };\n` +
+        `window.__AGY_DAEMON_CAPS__ = { userAssets: true, fetchImage: true, aiRemoveBg: true, transport: 'pipe' };\n` +
         `window.__AGY_USER_ASSET_DATA__ = Object.assign(window.__AGY_USER_ASSET_DATA__ || {}, ${JSON.stringify(activeAssets)});\n` +
         `window.__AGY_INITIAL_CONFIG__ = ${JSON.stringify(cfg)};\n` +
         payloadCode
@@ -461,6 +531,7 @@ function main() {
             await sendCdp('Runtime.addBinding', { name: 'agySaveUserAsset' }, sessionId).catch(() => {});
             await sendCdp('Runtime.addBinding', { name: 'agyLoadUserAssets' }, sessionId).catch(() => {});
             await sendCdp('Runtime.addBinding', { name: 'agyFetchImageUrl' }, sessionId).catch(() => {});
+            await sendCdp('Runtime.addBinding', { name: 'agyRemoveBg' }, sessionId).catch(() => {});
 
             await reinjectState(state);
             log(`Attached pipe target ${targetId} (${info.url})`);
@@ -565,6 +636,19 @@ function main() {
                     await sendCdp('Runtime.evaluate', { expression: expr, awaitPromise: false }, sid).catch(() => {});
                 } catch (err) {
                     log(`Fetch image URL error: ${err.message}`);
+                }
+                return;
+            }
+            if (msg.params.name === 'agyRemoveBg') {
+                try {
+                    const payload = JSON.parse(msg.params.payload || '{}');
+                    const reqId = String(payload.reqId || '');
+                    const res = await runAiRemoveBg(payload);
+                    const out = { reqId, ...res };
+                    const expr = `window.__AGY_RECEIVE_REMOVE_BG__ && window.__AGY_RECEIVE_REMOVE_BG__(${JSON.stringify(out)});`;
+                    await sendCdp('Runtime.evaluate', { expression: expr, awaitPromise: false }, sid).catch(() => {});
+                } catch (err) {
+                    log(`AI remove background error: ${err.message}`);
                 }
                 return;
             }

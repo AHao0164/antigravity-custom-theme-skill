@@ -1,0 +1,30 @@
+# Compiled runtime payload & user-uploaded media
+dist/
+user_assets/
+
+# Local runtime state, logs, PID locks & generated launchers
+theme_config.json
+daemon.log
+daemon.pid
+pipe_launcher.log
+pipe_launcher.pid
+silent-start.vbs
+silent-pipe-launch.vbs
+
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+.vscode/
+.idea/

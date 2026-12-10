@@ -239,7 +239,34 @@ function sniffImageMime(buf, headerMime) {
     return '';
 }
 
-function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4) {
+function buildImageHeaderProfiles(parsed) {
+    const chromeUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    return [
+        {
+            'User-Agent': chromeUa,
+            Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9,vi;q=0.8',
+            Referer: `${parsed.origin}/`,
+            'Sec-Fetch-Dest': 'image',
+            'Sec-Fetch-Mode': 'no-cors',
+            'Sec-Fetch-Site': 'same-origin',
+        },
+        {
+            'User-Agent': chromeUa,
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+        },
+        {
+            'User-Agent': 'AntigravityCustomTheme/1.0 (https://github.com/giakiet22102006/antigravity-custom-theme-skill)',
+            Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.8',
+        },
+    ];
+}
+
+function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4, profileIdx = 0) {
     return new Promise((resolve) => {
         let parsed;
         try {
@@ -256,15 +283,14 @@ function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4) {
             resolve({ ok: false, error: 'Không hỗ trợ tải ảnh từ địa chỉ nội bộ.' });
             return;
         }
+        const profiles = buildImageHeaderProfiles(parsed);
+        const headers = profiles[Math.min(profileIdx, profiles.length - 1)];
         const lib = parsed.protocol === 'https:' ? https : http;
         const req = lib.get(
             parsed.href,
             {
                 timeout: 12000,
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-                    Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif,image/svg+xml,*/*;q=0.8',
-                },
+                headers,
             },
             (res) => {
                 const code = res.statusCode || 0;
@@ -274,12 +300,23 @@ function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4) {
                     try {
                         nextUrl = new URL(nextUrl, parsed.href).href;
                     } catch (_) {}
-                    fetchRemoteImageDataUrl(nextUrl, redirectsLeft - 1).then(resolve);
+                    fetchRemoteImageDataUrl(nextUrl, redirectsLeft - 1, profileIdx).then(resolve);
+                    return;
+                }
+                if ((code === 403 || code === 406) && profileIdx + 1 < profiles.length) {
+                    res.resume();
+                    fetchRemoteImageDataUrl(rawUrl, redirectsLeft, profileIdx + 1).then(resolve);
                     return;
                 }
                 if (code < 200 || code >= 300) {
                     res.resume();
-                    resolve({ ok: false, error: `Server trả về mã HTTP ${code}.` });
+                    resolve({
+                        ok: false,
+                        statusCode: code,
+                        error: code === 403
+                            ? 'Trang ảnh chặn tải trực tiếp (HTTP 403) — hãy lưu ảnh về máy rồi bấm Upload.'
+                            : `Server trả về mã HTTP ${code}.`,
+                    });
                     return;
                 }
                 const chunks = [];
@@ -299,6 +336,10 @@ function fetchRemoteImageDataUrl(rawUrl, redirectsLeft = 4) {
                     const buf = Buffer.concat(chunks);
                     const mime = sniffImageMime(buf, res.headers['content-type']);
                     if (!mime) {
+                        if (profileIdx + 1 < profiles.length) {
+                            fetchRemoteImageDataUrl(rawUrl, redirectsLeft, profileIdx + 1).then(resolve);
+                            return;
+                        }
                         resolve({ ok: false, error: 'Link không phải file ảnh hợp lệ.' });
                         return;
                     }

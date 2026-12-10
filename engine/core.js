@@ -4204,8 +4204,12 @@
       setPxStatus('Đang tải ảnh từ link...', false);
       const res = await fetchRemoteImageAsDataUrl(u);
       if (!res.ok || !res.dataUrl) {
-        setPxStatus(res.corsBlocked ? 'Host chặn CORS — hãy upload ảnh hoặc khởi động lại app.' : (res.error || 'Không tải được ảnh.'), true);
+        setPxStatus(res.corsBlocked ? 'Host chặn CORS — hãy lưu ảnh rồi Upload.' : (res.error || 'Không tải được ảnh.'), true);
         return;
+      }
+      if (removeBg && hasDaemonAiRemoveBg()) {
+        const ok2 = await runAiCutoutInsideStudio(res.dataUrl, '');
+        if (ok2) return;
       }
       loadSourceDataUrl(res.dataUrl, 'Đã chuyển ảnh sang lưới Pixel!', false);
     }

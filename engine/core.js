@@ -1,5 +1,6 @@
 (() => {
   const THEMES = /*__THEMES_PLACEHOLDER__*/{};
+  const PET_ASSETS = /*__PET_ASSETS_PLACEHOLDER__*/{};
   const THEME_KEYS = Object.keys(THEMES);
   const DEFAULT_THEME_KEY = THEME_KEYS[0] || 'Default';
 
@@ -21,6 +22,7 @@
   const STORAGE_CUSTOM_PRESETS = 'agy_custom_presets_v3';
   const STORAGE_PET_CONFIG = 'agy_pet_config_v3';
   const STORAGE_ROOF_PET = 'agy_roof_pet_v3';
+  const STORAGE_SYNC_REV = 'agy_sync_rev_v3';
 
   const DEFAULT_PET_CONFIG = {
     enabled: true,
@@ -50,8 +52,8 @@
     customImage: ''
   };
 
-  const ROOF_PET_KEYS = ['pixel_cat', 'pixel_corgi', 'pixel_slime', 'custom'];
-  const MAIN_PET_KEYS = ['black_cat', 'shiba', 'sakura_fox', 'custom'];
+  const ROOF_PET_KEYS = ['pixel_fors', 'pixel_cat', 'pixel_corgi', 'pixel_slime', 'custom'];
+  const MAIN_PET_KEYS = ['fors_wall', 'black_cat', 'shiba', 'sakura_fox', 'custom'];
 
   function renderPixelGridGroup(rows, palette, cls) {
     let rects = '';
@@ -357,6 +359,168 @@
     ]
   }, { M: 'var(--agy-pet-accent, #f6ad55)', L: 'rgba(255,255,255,0.88)', E: '#14101d', P: '#f48fb1', S: 'rgba(0,0,0,0.26)' }, 16, 16);
 
+  const PIXEL_FORS_SVG = renderPixelFramesSvg({
+    'agy-px-f0': [
+      '.....HHHHHH.....',
+      '....HRRRRRRH....',
+      '..HHHHHHHHHHHH..',
+      '...WWWWWWRWWW...',
+      '...WSSWSSWSSW...',
+      '...WSEWSSEWSW...',
+      '...WSSSSSSSSW...',
+      '....WCCCCCCW....',
+      '...WWCCBBCCWW...',
+      '...W.CRRRRC.W...',
+      '....DDDDDDDD....',
+      '...DDDDDDDDDD...',
+      '...CCCCCCCCCC...',
+      '.....RR..RR.....',
+      '.....KK..KK.....',
+      '................'
+    ],
+    'agy-px-f1': [
+      '.....HHHHHH.....',
+      '....HRRRRRRH....',
+      '..HHHHHHHHHHHH..',
+      '...WWWWWWRWWW...',
+      '...WSSWSSWSSW...',
+      '...WSEWSSEWSW...',
+      '...WSSSSSSSSW...',
+      '....WCCCCCCW....',
+      '...WWCCBBCCWW...',
+      '...W.CRRRRC.G...',
+      '....DDDDDDDD....',
+      '...DDDDDDDDDD...',
+      '...CCCCCCCCCC...',
+      '......RR.RR.....',
+      '......KK.KK.....',
+      '................'
+    ],
+    'agy-px-f2': [
+      '.....HHHHHH.....',
+      '....HRRRRRRH....',
+      '..HHHHHHHHHHHH..',
+      '...WWWWWWRWWW...',
+      '...WSSWSSWSSW...',
+      '...WSEWSSEWSW...',
+      '...WSSSSSSSSW...',
+      '....WCCCCCCW....',
+      '...WWCCBBCCWW...',
+      '..GW.CRRRRC.W...',
+      '....DDDDDDDD....',
+      '...DDDDDDDDDD...',
+      '...CCCCCCCCCC...',
+      '....RR....RR....',
+      '....KK....KK....',
+      '................'
+    ],
+    'agy-px-f3': [
+      '.....HHHHHH.....',
+      '....HRRRRRRH....',
+      '..HHHHHHHHHHHH..',
+      '...WWWWWWRWWW...',
+      '...WSSWSSWSSW...',
+      '...WSEWSSEWSW...',
+      '...WSSSSSSSSW...',
+      '....WCCCCCCW....',
+      '...WWCCBBCCWW...',
+      '...W.CRRRRC.W...',
+      '....DDDDDDDD....',
+      '...DDDDDDDDDD...',
+      '...CCCCCCCCCC...',
+      '.....RR..RR.....',
+      '.....KK...KK....',
+      '................'
+    ],
+    'agy-px-sleep': [
+      '................',
+      '................',
+      '................',
+      '.....HHHHHH.....',
+      '....HRRRRRRH....',
+      '..HHHHHHHHHHHH..',
+      '...WWWWWWRWWW...',
+      '...WSSWSSWSSW...',
+      '...WKWWSSWKWW...',
+      '...WSSSSSSSSW...',
+      '...WWCCBBCCWW...',
+      '..WDDDDDDDDDDW..',
+      '..DDDDDDDDDDDD..',
+      '..KKCCCCCCCCKK..',
+      '...RRRRRRRRRR...',
+      '................'
+    ]
+  }, {
+    H: '#ebe1cb',
+    R: '#5b3c27',
+    W: '#8c5a3c',
+    S: '#fce4cf',
+    E: '#4a90c8',
+    C: '#f7f0e2',
+    D: '#a58c74',
+    B: '#2d7a6e',
+    G: '#fbbf24',
+    K: '#3d281b'
+  }, 16, 16);
+
+  const FORS_DOOR_PORTAL_SVG = `<svg viewBox="0 0 96 128" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="agyDoorAura" cx="50%" cy="52%" r="50%">
+        <stop offset="0%" stop-color="#fde68a" stop-opacity="0.52"/>
+        <stop offset="48%" stop-color="#7eb8d6" stop-opacity="0.34"/>
+        <stop offset="82%" stop-color="#38bdf8" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="agyDoorCosmos" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#112240" stop-opacity="0.96"/>
+        <stop offset="52%" stop-color="#1d3c6a" stop-opacity="0.94"/>
+        <stop offset="100%" stop-color="#4e84b4" stop-opacity="0.88"/>
+      </linearGradient>
+      <linearGradient id="agyDoorGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef3c7"/>
+        <stop offset="45%" stop-color="#e6b97a"/>
+        <stop offset="100%" stop-color="#9a6b32"/>
+      </linearGradient>
+      <linearGradient id="agyDoorLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.72"/>
+        <stop offset="50%" stop-color="#93c5fd" stop-opacity="0.54"/>
+        <stop offset="100%" stop-color="#e6b97a" stop-opacity="0.62"/>
+      </linearGradient>
+      <clipPath id="agyDoorArchClip">
+        <path d="M 22 114 L 22 50 A 26 26 0 0 1 74 50 L 74 114 Z"/>
+      </clipPath>
+    </defs>
+    <ellipse cx="48" cy="68" rx="46" ry="56" fill="url(#agyDoorAura)"/>
+    <ellipse cx="48" cy="116" rx="30" ry="5.5" fill="#7eb8d6" opacity="0.35"/>
+    <path d="M 18 116 L 18 48 A 30 30 0 0 1 78 48 L 78 116 Z" fill="none" stroke="url(#agyDoorGold)" stroke-width="2.6"/>
+    <path d="M 22 114 L 22 50 A 26 26 0 0 1 74 50 L 74 114 Z" fill="url(#agyDoorCosmos)" stroke="#fef3c7" stroke-width="1.1" stroke-opacity="0.82"/>
+    <g clip-path="url(#agyDoorArchClip)">
+      <path d="M 28 114 L 28 53 A 20 20 0 0 1 68 53 L 68 114" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.58" stroke-dasharray="3 2.5"/>
+      <path d="M 34 114 L 34 56 A 14 14 0 0 1 62 56 L 62 114" fill="none" stroke="#fde68a" stroke-width="0.85" stroke-opacity="0.65"/>
+      <path d="M 40 114 L 40 59 A 8 8 0 0 1 56 59 L 56 114" fill="none" stroke="#e0f2fe" stroke-width="0.7" stroke-opacity="0.55"/>
+      <g class="agy-door-stars">
+        <path d="M 48 40 L 49.6 44.4 L 54 46 L 49.6 47.6 L 48 52 L 46.4 47.6 L 42 46 L 46.4 44.4 Z" fill="#fef08a"/>
+        <path d="M 33 66 L 34 68.7 L 36.7 69.7 L 34 70.7 L 33 73.4 L 32 70.7 L 29.3 69.7 L 32 68.7 Z" fill="#bae6fd"/>
+        <path d="M 63 76 L 64 78.6 L 66.6 79.6 L 64 80.6 L 63 83.2 L 62 80.6 L 59.4 79.6 L 62 78.6 Z" fill="#fde68a"/>
+        <circle cx="38" cy="88" r="1.4" fill="#ffffff" opacity="0.9"/>
+        <circle cx="57" cy="56" r="1.2" fill="#e0f2fe" opacity="0.85"/>
+        <circle cx="46" cy="96" r="1.5" fill="#fde68a" opacity="0.85"/>
+        <circle cx="62" cy="98" r="1.1" fill="#bae6fd" opacity="0.8"/>
+      </g>
+      <g class="agy-door-leaf-l" style="transform-origin: 22px 82px;">
+        <rect x="22" y="24" width="26" height="90" fill="url(#agyDoorLeaf)" stroke="#fde68a" stroke-width="0.9"/>
+        <path d="M 27 52 L 43 52 L 43 106 L 27 106 Z" fill="none" stroke="#fef3c7" stroke-width="0.7" opacity="0.7"/>
+      </g>
+      <g class="agy-door-leaf-r" style="transform-origin: 74px 82px;">
+        <rect x="48" y="24" width="26" height="90" fill="url(#agyDoorLeaf)" stroke="#fde68a" stroke-width="0.9"/>
+        <path d="M 53 52 L 69 52 L 69 106 L 53 106 Z" fill="none" stroke="#fef3c7" stroke-width="0.7" opacity="0.7"/>
+      </g>
+    </g>
+    <path d="M 48 9 L 50.2 15.2 L 56.4 17.4 L 50.2 19.6 L 48 25.8 L 45.8 19.6 L 39.6 17.4 L 45.8 15.2 Z" fill="#fef08a" stroke="#b8843f" stroke-width="0.7"/>
+    <circle cx="24" cy="26" r="1.8" fill="#7eb8d6" opacity="0.9"/>
+    <circle cx="72" cy="26" r="1.8" fill="#fde68a" opacity="0.9"/>
+  </svg>`;
+
   const PET_BOND_TITLES = [
     'Mới quen', 'Quen mặt', 'Bạn tốt', 'Đồng hành', 'Ăn ý',
     'Thân thiết', 'Gắn bó', 'Tâm giao', 'Tri kỷ', 'Tri kỷ code đêm ★'
@@ -446,7 +610,89 @@
       noon: ['🍱'],
       evening: ['✨'],
       lateNight: ['🌙'],
-      wellness: ['💧 Nghỉ mắt 20s']
+      wellness: ['💧 Nghỉ mắt 20s'],
+      teleport: ['✦ Door...'],
+      teleportArrive: ['✦']
+    },
+    magician: {
+      label: 'Ma Thuật Sư',
+      pet: [
+        'Xoa đầu lấy cảm hứng viết chương mới hả~ ✦',
+        'Đừng thúc deadline nữa mà... cho lười thêm 5 phút đi ♥',
+        'Ngài Khờ phù hộ cậu code không bug nhé ✦',
+        'Sổ Leymano ghi chép đầy đủ rồi, yên tâm nha~'
+      ],
+      tickle: [
+        'Ấy! Rơi bút lông bây giờ!! >_<',
+        'Đừng chọc nữa, Xio mà thấy lại cằn nhằn đó 💦',
+        'Á! Nữa là mình mở cổng trốn sang Backlund đấy!'
+      ],
+      eat: [
+        'Trà chiều Backlund và bánh ngọt~ tuyệt vời 🍰',
+        'Ăn no rồi... hay là dời deadline sang ngày mai nhỉ ♥',
+        'Ngon quá~ có sức viết thêm hai trang bản thảo rồi ✨'
+      ],
+      play: [
+        'Đi bộ mỏi chân lắm, dùng Blink cho nhanh nhé! ✦',
+        'Cẩn thận nhé, mình sắp mở cổng Cánh Cửa đây~ ✧',
+        'Xem màn ảo thuật của Tiểu thư Ma Thuật Sư nè ✦'
+      ],
+      burst: [
+        'Gõ nhanh như đang chạy deadline nộp biên tập vậy! 🔥',
+        'Tốc độ này xứng đáng chép vào Sổ du hành Leymano~ ✦'
+      ],
+      thinking: [
+        'Để mình lật Sổ du hành Leymano tra thử xem... ✦',
+        'Đang mở cổng qua Linh Giới tìm câu trả lời...'
+      ],
+      thinkingLong: [
+        'Hơi lâu chút, tựa ghế thư giãn như Hoàng đế Roselle dặn đi~',
+        'Linh Giới hôm nay hơi đông, chờ mình một lát nhé ✦'
+      ],
+      completed: [
+        '✦ Xong rồi nè! Nộp bản thảo đúng hạn luôn nhé~',
+        'Ghi chép xong rồi! Nhớ 300 bảng phí thuê Leymano nha~ ✧'
+      ],
+      attention: [
+        '👀 Có mục đang chờ cậu duyệt kìa, đừng trì hoãn như mình nhé!',
+        'Này, có nút cần cậu xác nhận trước khi mở cổng tiếp đó 👀'
+      ],
+      sleep: [
+        'Buồn ngủ quá... để bản thảo mai viết vậy 💤',
+        'Khò khò... đừng gọi Xio sang đây nhé 💤'
+      ],
+      wake: [
+        'Ơ... mình đâu có ngủ quên deadline đâu! ✦',
+        'Dậy rồi dậy rồi, pha tách trà nóng rồi làm tiếp nhé~'
+      ],
+      morning: [
+        'Chào buổi sáng~ giá mà hôm nay không có deadline nhỉ ☀️',
+        'Buổi sáng tốt lành! Nhớ uống trà rồi hãy mở cổng làm việc nhé ☀️'
+      ],
+      noon: [
+        'Trưa rồi, ăn ngon rồi chợp mắt một lát cho có cảm hứng nha 🍱'
+      ],
+      evening: [
+        'Hoàng hôn đẹp thật... hợp để nằm đọc tiểu thuyết ghê~ ✨'
+      ],
+      lateNight: [
+        'Khuya rồi! Đừng thức trắng đêm cày bản thảo như mình nhé 🌙'
+      ],
+      wellness: [
+        'Làm 45 phút rồi! Hoàng đế Roselle bảo phải biết hưởng thụ, uống nước nghỉ mắt đi~ 💧'
+      ],
+      teleport: [
+        'Door... Mở cổng đây! ✦',
+        'Đi bộ mệt lắm, mở cổng qua Linh Giới chút nhé~ ✧',
+        'Blink! Đường tắt Cánh Cửa tiện thật đấy ✦',
+        'Đổi chỗ ngồi cho thoáng một chút nào~ ✧'
+      ],
+      teleportArrive: [
+        'Tới nơi rồi~ đỡ phải đi bộ! ✦',
+        'Cửa đã đóng, hạ cánh an toàn~ ✧',
+        'Góc này ngắm cảnh dễ viết tiểu thuyết hơn hẳn~ ✦',
+        'Blink xong! Xio chắc không tìm ra chỗ trốn deadline này đâu~'
+      ]
     }
   };
 
@@ -457,7 +703,14 @@
       .split(/\r?\n/)
       .map(s => s.trim())
       .filter(Boolean);
-    let pool = pack[category] || pack.pet;
+    let pool = pack[category];
+    if (!pool) {
+      if (category === 'teleport' || category === 'teleportArrive') {
+        pool = PET_PERSONALITIES.magician[category];
+      } else {
+        pool = pack.pet;
+      }
+    }
     if ((category === 'pet' || category === 'play') && customList.length > 0 && Math.random() < 0.68) {
       pool = customList;
     }
@@ -470,6 +723,13 @@
   }
 
   const PET_CATALOG = {
+    fors_wall: {
+      label: 'Fors Wall Chibi',
+      isForsChibi: true,
+      canTeleport: true,
+      lines: ['Door... Mở cổng đây! ✦', 'Cho lười thêm 5 phút đi~ ♥', 'Ngài Khờ phù hộ cậu ✦'],
+      svg: PIXEL_FORS_SVG
+    },
     black_cat: {
       label: 'Mèo Đen',
       lines: ['Meow~ ♥', 'Ngoan nào~ ✦', 'Code mượt quá!', 'Nghỉ mắt xíu nha ♥', 'Purr purr~ ♪'],
@@ -592,6 +852,13 @@
           <circle cx="40" cy="49.5" r="2.6" fill="#f48fb1"/>
         </g>
       </svg>`
+    },
+    pixel_fors: {
+      label: 'Fors Pixel',
+      isPixel: true,
+      canTeleport: true,
+      lines: ['Door Blink~ ✦', 'Đi tuần trên nóc khung chat~', 'Lười đi bộ nên mở cổng chút ✧'],
+      svg: PIXEL_FORS_SVG
     },
     pixel_cat: {
       label: 'Mèo Pixel',
@@ -1077,6 +1344,17 @@
 
   function getState() {
     const init = window.__AGY_INITIAL_CONFIG__ || {};
+    if (init._forceSyncRev && localStorage.getItem(STORAGE_SYNC_REV) !== String(init._forceSyncRev)) {
+      try {
+        if (init.petConfig && typeof init.petConfig === 'object') {
+          localStorage.setItem(STORAGE_PET_CONFIG, JSON.stringify(init.petConfig));
+        }
+        if (init.roofPetConfig && typeof init.roofPetConfig === 'object') {
+          localStorage.setItem(STORAGE_ROOF_PET, JSON.stringify(init.roofPetConfig));
+        }
+        localStorage.setItem(STORAGE_SYNC_REV, String(init._forceSyncRev));
+      } catch (e) {}
+    }
     const customPresets = readJsonStorage(STORAGE_CUSTOM_PRESETS, init.customPresets || {});
     const allThemes = getAllThemes({ customPresets });
     const rawTheme = localStorage.getItem(STORAGE_THEME) || init.themeName || DEFAULT_THEME_KEY;
@@ -1741,9 +2019,10 @@
       styleRoot.appendChild(styleEl);
     }
 
-    const overlayAlpha = mainTheme.clearBackdrop
+    const rawOverlayAlpha = mainTheme.clearBackdrop
       ? Math.min(0.92, Math.max(0.0, ((st.dimming - 10) / 82) * 0.85))
       : Math.min(0.92, Math.max(0.12, (st.dimming / 100) * 0.78));
+    const overlayAlpha = mainTheme.isLight ? Math.min(0.65, rawOverlayAlpha * 0.46) : rawOverlayAlpha;
     const overlayRgb = mainTheme.overlayRgb || '10, 7, 6';
     const bgPosition = st.wpPosition || mainTheme.bgPosition || 'center center';
     const secondaryGlowStop = mainTheme.secondaryGlow
@@ -1959,8 +2238,85 @@
 
     const isLight = Boolean(mainTheme.isLight);
     const uiInk = mainTheme.uiTextColor || (isLight ? '#0f172a' : 'rgba(248, 250, 252, 0.96)');
-    const uiMutedInk = mainTheme.uiMutedColor || (isLight ? '#334155' : 'rgba(241, 245, 249, 0.92)');
+    const uiMutedInk = mainTheme.uiMutedColor || (isLight ? '#334155' : 'rgba(203, 213, 225, 0.88)');
+    const uiLinkColor = isLight ? (mainTheme.secondary || '#2a6b54') : (mainTheme.secondary || '#7dd3fc');
     const uiShadow = isLight ? 'none' : '0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(0, 0, 0, 0.68)';
+
+    const adaptiveTokenCss = !isLight ? `
+      :root,
+      body.theme-light,
+      .agy-shell {
+        color-scheme: dark !important;
+        --foreground: ${uiInk} !important;
+        --secondary-foreground: ${uiMutedInk} !important;
+        --muted-foreground: rgba(203, 213, 225, 0.78) !important;
+        --placeholder: rgba(203, 213, 225, 0.56) !important;
+        --link: ${uiLinkColor} !important;
+        --code-foreground: #f8e4c1 !important;
+        --background: rgb(${overlayRgb}) !important;
+        --content: rgba(${overlayRgb}, 0.86) !important;
+        --shell: rgb(${overlayRgb}) !important;
+        --sidebar: rgba(${overlayRgb}, 0.92) !important;
+        --sidebar-secondary: rgba(255, 255, 255, 0.10) !important;
+        --sidebar-muted: rgba(255, 255, 255, 0.06) !important;
+        --secondary: rgba(255, 255, 255, 0.08) !important;
+        --muted: rgba(255, 255, 255, 0.05) !important;
+        --card: ${modalBg} !important;
+        --card-border: rgba(255, 255, 255, 0.12) !important;
+        --border: rgba(255, 255, 255, 0.11) !important;
+        --glass: rgba(${overlayRgb}, 0.84) !important;
+        --glass-border: rgba(255, 255, 255, 0.12) !important;
+        --glass-highlight: rgba(255, 255, 255, 0.12) !important;
+        --onyx-frame: rgba(${overlayRgb}, 0.88) !important;
+        --onyx-well: rgba(255, 255, 255, 0.07) !important;
+        --onyx-raised: rgba(20, 30, 52, 0.94) !important;
+        --onyx-selected: ${sidebarHoverBg} !important;
+        --onyx-key: rgba(255, 255, 255, 0.10) !important;
+        --editor-code-block-background: rgba(${overlayRgb}, 0.62) !important;
+      }
+      body.theme-light,
+      .agy-shell {
+        color: ${uiInk} !important;
+      }
+    ` : `
+      :root,
+      body.theme-dark,
+      body.theme-light,
+      .agy-shell {
+        color-scheme: light !important;
+        --foreground: ${uiInk} !important;
+        --secondary-foreground: ${uiMutedInk} !important;
+        --muted-foreground: rgba(24, 44, 34, 0.90) !important;
+        --placeholder: rgba(32, 54, 42, 0.78) !important;
+        --link: ${uiLinkColor} !important;
+        --code-foreground: #1b4430 !important;
+        --background: rgb(${overlayRgb}) !important;
+        --content: rgba(${overlayRgb}, 0.86) !important;
+        --shell: rgb(${overlayRgb}) !important;
+        --sidebar: rgba(${overlayRgb}, 0.88) !important;
+        --sidebar-secondary: rgba(24, 38, 30, 0.08) !important;
+        --sidebar-muted: rgba(24, 38, 30, 0.05) !important;
+        --secondary: rgba(24, 38, 30, 0.06) !important;
+        --muted: rgba(24, 38, 30, 0.04) !important;
+        --card: ${modalBg} !important;
+        --card-border: rgba(24, 38, 30, 0.14) !important;
+        --border: rgba(24, 38, 30, 0.13) !important;
+        --glass: rgba(255, 255, 255, 0.82) !important;
+        --glass-border: rgba(24, 38, 30, 0.12) !important;
+        --glass-highlight: rgba(255, 255, 255, 0.70) !important;
+        --onyx-frame: rgba(${overlayRgb}, 0.90) !important;
+        --onyx-well: rgba(24, 38, 30, 0.065) !important;
+        --onyx-raised: rgba(255, 255, 255, 0.94) !important;
+        --onyx-selected: ${sidebarHoverBg} !important;
+        --onyx-key: rgba(255, 255, 255, 0.78) !important;
+        --editor-code-block-background: rgba(${overlayRgb}, 0.78) !important;
+      }
+      body.theme-dark,
+      body.theme-light,
+      .agy-shell {
+        color: ${uiInk} !important;
+      }
+    `;
     const pillTone = (cc && cc.pillTone) || 'auto';
     const pillBg = pillTone === 'light'
       ? 'rgba(255, 255, 255, 0.86)'
@@ -2039,16 +2395,22 @@
       ` : ''}
     `;
 
-    const sidebarEnhanceCss = (mainTheme.sidebarEnhanceText || isLight) ? `
+    const sidebarEnhanceCss = (mainTheme.sidebarEnhanceText || isLight || !isLight) ? `
       .agy-shell .bg-sidebar a,
       .agy-shell .bg-sidebar span,
       .agy-shell .bg-sidebar button {
-        color: ${isLight ? uiInk : 'inherit'};
-        text-shadow: ${isLight ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.88)'};
+        color: ${uiInk};
+        ${isLight ? 'font-weight: 500;' : ''}
+        text-shadow: ${isLight ? '0 1px 2px rgba(255, 255, 255, 0.55)' : '0 1px 3px rgba(0, 0, 0, 0.88)'};
+      }
+      .agy-shell .bg-sidebar svg {
+        color: ${isLight ? uiInk : uiMutedInk};
       }
       .agy-shell .bg-sidebar .text-muted-foreground,
-      .agy-shell .bg-sidebar .text-secondary-foreground {
+      .agy-shell .bg-sidebar .text-secondary-foreground,
+      .agy-shell .bg-sidebar [data-testid="section-header"] span {
         color: ${uiMutedInk} !important;
+        ${isLight ? 'opacity: 0.92 !important;' : ''}
       }
     ` : '';
 
@@ -2056,7 +2418,7 @@
       /* Translucent reading card for AI responses (zero live backdrop-filter for max 120fps scroll) */
       .agy-shell [data-testid="agent-response"] {
         background: ${mainTheme.aiCardBg} !important;
-        ${isLight ? `color: ${uiInk} !important;` : ''}
+        color: ${uiInk} !important;
         backdrop-filter: none !important;
         border: 1px solid ${mainTheme.aiCardBorder || (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.1)')} !important;
         border-radius: 14px !important;
@@ -2156,12 +2518,82 @@
       .agy-shell [data-testid="agent-response"] :is(td, th) .inline-pill-wrap {
         min-width: 0 !important;
       }
-      ${isLight ? `
       .agy-shell [data-main-content-body="true"],
-      .agy-shell [data-testid="agent-response"] :is(p, li, span, code, h1, h2, h3, h4, strong, td, th) {
+      .agy-shell [data-testid="agent-response"] :is(p, li, td, th, blockquote) {
         color: ${uiInk};
+        ${isLight ? 'font-weight: 460;' : ''}
       }
-      ` : ''}
+      .agy-shell [data-testid="agent-response"] :is(h1, h2, h3, h4, strong, b) {
+        color: ${uiInk};
+        font-weight: 620;
+      }
+      .agy-shell [data-testid="agent-response"] a {
+        color: ${uiLinkColor};
+        font-weight: 500;
+      }
+      .agy-shell [data-testid="agent-response"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="step-plan-chip"]),
+      .agy-shell [data-testid="agent-response"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="step-plan-chip"]) :is(span, svg, .text-muted-foreground, .animate-shimmer-text, .shimmer-text-content) {
+        color: ${isLight ? '#0d1d15' : '#e6eef8'} !important;
+        font-weight: 520 !important;
+        opacity: 1 !important;
+      }
+      .agy-shell [data-testid="agent-response"] + fieldset .flex.flex-wrap.items-center {
+        display: inline-flex !important;
+        width: fit-content !important;
+        background: ${isLight ? 'rgba(250, 252, 248, 0.80)' : 'rgba(10, 16, 30, 0.78)'} !important;
+        border: 1px solid ${isLight ? 'rgba(20, 42, 30, 0.20)' : 'rgba(255, 255, 255, 0.16)'} !important;
+        border-radius: 9999px !important;
+        padding: 3px 10px 3px 6px !important;
+        margin-top: 6px !important;
+        margin-left: 0 !important;
+        box-shadow: ${isLight ? '0 2px 10px rgba(16, 34, 24, 0.14)' : '0 2px 10px rgba(0, 0, 0, 0.36)'} !important;
+      }
+      .agy-shell [data-testid="agent-response"] + fieldset :is(button, svg, span, .text-muted-foreground) {
+        color: ${isLight ? '#0a1811' : '#f1f5f9'} !important;
+        opacity: 1 !important;
+        font-weight: 540 !important;
+      }
+      .agy-shell [data-testid="agent-response"] + fieldset svg {
+        stroke-width: 2.1 !important;
+      }
+      .agy-shell [data-testid="agent-response"] + fieldset button:hover {
+        background: ${isLight ? 'rgba(34, 72, 50, 0.14)' : 'rgba(255, 255, 255, 0.14)'} !important;
+        border-radius: 9999px !important;
+      }
+      .agy-shell [data-testid="user-message"] button:is([aria-label="Copy"], [data-testid="revert-button"]) {
+        background: ${isLight ? 'rgba(250, 252, 248, 0.82)' : 'rgba(10, 16, 30, 0.78)'} !important;
+        border: 1px solid ${isLight ? 'rgba(20, 42, 30, 0.20)' : 'rgba(255, 255, 255, 0.16)'} !important;
+        border-radius: 9999px !important;
+        padding: 4px !important;
+        color: ${isLight ? '#0a1811' : '#f1f5f9'} !important;
+      }
+      .agy-shell [data-testid="user-message"] button:is([aria-label="Copy"], [data-testid="revert-button"]) svg {
+        color: ${isLight ? '#0a1811' : '#f1f5f9'} !important;
+        opacity: 1 !important;
+        stroke-width: 2.1 !important;
+      }
+      .agy-shell [data-testid="user-message"] .text-muted-foreground {
+        color: ${isLight ? '#0a1811' : '#e2e8f0'} !important;
+        font-weight: 540 !important;
+        text-shadow: ${isLight ? '0 1px 4px rgba(255, 255, 255, 0.92)' : '0 1px 4px rgba(0, 0, 0, 0.85)'};
+      }
+      ${!isLight ? `
+      .agy-shell [data-testid="agent-response"] :not(pre) > code {
+        color: #f8e4c1;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      ` : `
+      .agy-shell [data-testid="agent-response"] :not(pre) > code {
+        color: #264d3a;
+        background: rgba(42, 78, 56, 0.09);
+        border: 1px solid rgba(42, 78, 56, 0.15);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      `}
       .agy-shell [data-main-content-body="true"] h1,
       .agy-shell [data-main-content-body="true"] h2 {
         text-shadow: none;
@@ -2274,6 +2706,8 @@
         border-bottom: 1px solid ${mainTheme.headerBorder || 'rgba(56, 189, 248, 0.15)'} !important;
       }
       `}
+      .agy-shell [class*="@container/titlebar"] button,
+      .agy-shell [class*="@container/titlebar"] svg,
       .agy-shell [class*="@container/titlebar"] [data-testid="breadcrumb-segment"],
       .agy-shell [class*="@container/titlebar"] [data-testid="pane-titlebar-toolbar"] button,
       .agy-shell [class*="@container/titlebar"] [data-testid="pane-titlebar-toolbar"] span {
@@ -2303,6 +2737,7 @@
     `;
 
     styleEl.textContent = `
+      ${adaptiveTokenCss}
       ${wpCss}
 
       /* Translucent themed glass sidebar (unified via ::before when unifiedGlass is active) */
@@ -2394,9 +2829,26 @@
 
       .surface-composer-card {
         background: ${inputCardBg} !important;
+        color: ${uiInk} !important;
         backdrop-filter: none !important;
         border-radius: ${Math.max(6, composerRadius - 1.5)}px !important;
         border: ${bubbleTheme.innerBorder || '1px solid rgba(255, 255, 255, 0.07)'} !important;
+      }
+      .surface-composer-card :is(textarea, input, [contenteditable="true"]) {
+        color: ${uiInk} !important;
+        caret-color: ${mainTheme.primary} !important;
+        ${isLight ? 'font-weight: 460;' : ''}
+      }
+      .surface-composer-card :is(button, [role="button"]) {
+        color: ${isLight ? '#102118' : uiMutedInk};
+        ${isLight ? 'font-weight: 500;' : ''}
+      }
+      .surface-composer-card :is(button, [role="button"]) svg {
+        color: ${isLight ? '#102118' : uiMutedInk};
+        ${isLight ? 'stroke-width: 2;' : ''}
+      }
+      .surface-composer-card :is(button, [role="button"]):hover {
+        color: ${uiInk};
       }
 
       /* High-contrast pill badges for top composer bar (adaptive light/dark theme) */
@@ -2528,6 +2980,120 @@
         0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.75); }
         25% { opacity: 1; }
         100% { opacity: 0; transform: translate3d(0, -24px, 0) scale(1.1); }
+      }
+      @keyframes agyForsFloat {
+        0%, 100% { transform: translate3d(0, -2px, 0) scale(1); }
+        50% { transform: translate3d(0, -7px, 0) scale(1.03); }
+      }
+      @keyframes agyForsStepIn {
+        0% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1); }
+        45% { opacity: 0.9; transform: translate3d(0, -8px, 0) scale(0.84); }
+        100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.46); }
+      }
+      @keyframes agyForsStepOut {
+        0% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.46); }
+        65% { opacity: 1; transform: translate3d(0, -5px, 0) scale(1.05); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      @keyframes agyDoorBloom {
+        0% { opacity: 0; transform: scale(0.32, 0.72) translate3d(0, 8px, 0); }
+        58% { opacity: 1; transform: scale(1.05, 1.02) translate3d(0, -2px, 0); }
+        100% { opacity: 1; transform: scale(1, 1) translate3d(0, 0, 0); }
+      }
+      @keyframes agyDoorClose {
+        0% { opacity: 1; transform: scale(1, 1); }
+        100% { opacity: 0; transform: scale(0.18, 0.82) translate3d(0, 6px, 0); }
+      }
+      @keyframes agyDoorLeafOpen {
+        0% { transform: scaleX(1); opacity: 0.92; }
+        100% { transform: scaleX(0.14); opacity: 0.45; }
+      }
+      @keyframes agyDoorLeafClose {
+        0% { transform: scaleX(0.14); opacity: 0.45; }
+        100% { transform: scaleX(1); opacity: 0.95; }
+      }
+      @keyframes agyDoorStarTwinkle {
+        0%, 100% { opacity: 0.72; }
+        50% { opacity: 1; }
+      }
+      .agy-pet-fors-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .agy-pet-fors-wrap .agy-fors-pose {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.16s ease;
+      }
+      .agy-pet-fors-wrap .agy-fors-idle { opacity: 1; }
+      #agy-chat-pet-sprite[data-pet-state="thinking"] .agy-fors-idle,
+      #agy-chat-pet-sprite[data-pet-state="alert"] .agy-fors-idle,
+      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] .agy-fors-idle,
+      #agy-chat-pet-sprite[data-pet-state="teleport-out"] .agy-fors-idle,
+      #agy-chat-pet-sprite[data-pet-state="teleport-in"] .agy-fors-idle { opacity: 0; }
+      #agy-chat-pet-sprite[data-pet-state="thinking"] .agy-fors-cast,
+      #agy-chat-pet-sprite[data-pet-state="alert"] .agy-fors-cast,
+      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] .agy-fors-cast,
+      #agy-chat-pet-sprite[data-pet-state="teleport-out"] .agy-fors-cast,
+      #agy-chat-pet-sprite[data-pet-state="teleport-in"] .agy-fors-cast { opacity: 1; }
+      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-fors-idle { opacity: 0; }
+      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-fors-sleep { opacity: 1; }
+      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] {
+        animation: agyForsFloat 0.65s ease-in-out infinite;
+        filter: drop-shadow(0 0 8px rgba(230, 185, 122, 0.58));
+      }
+      #agy-chat-pet-sprite[data-pet-state="teleport-out"] {
+        animation: agyForsStepIn 0.36s ease-in forwards;
+        filter: drop-shadow(0 0 10px rgba(126, 184, 214, 0.72));
+      }
+      #agy-chat-pet-sprite[data-pet-state="teleport-hidden"] {
+        animation: none !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      #agy-chat-pet-sprite[data-pet-state="teleport-in"] {
+        animation: agyForsStepOut 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        filter: drop-shadow(0 0 9px rgba(230, 185, 122, 0.62));
+      }
+      #agy-roof-pet-sprite[data-pet-state="teleport-out"] {
+        animation: agyForsStepIn 0.28s ease-in forwards;
+      }
+      #agy-roof-pet-sprite[data-pet-state="teleport-hidden"] {
+        animation: none !important;
+        opacity: 0 !important;
+      }
+      #agy-roof-pet-sprite[data-pet-state="teleport-in"] {
+        animation: agyForsStepOut 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .agy-door-portal {
+        position: fixed;
+        z-index: 9997;
+        pointer-events: none;
+        transform-origin: center bottom;
+        will-change: transform, opacity;
+        animation: agyDoorBloom 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .agy-door-portal .agy-door-leaf-l,
+      .agy-door-portal .agy-door-leaf-r {
+        animation: agyDoorLeafOpen 0.42s ease-out 0.14s forwards;
+      }
+      .agy-door-portal .agy-door-stars {
+        animation: agyDoorStarTwinkle 1.1s ease-in-out infinite;
+      }
+      .agy-door-portal.agy-door-closing {
+        animation: agyDoorClose 0.44s ease-in forwards;
+      }
+      .agy-door-portal.agy-door-closing .agy-door-leaf-l,
+      .agy-door-portal.agy-door-closing .agy-door-leaf-r {
+        animation: agyDoorLeafClose 0.28s ease-in forwards;
+      }
+      .agy-door-portal.agy-roof-door-portal {
+        z-index: 9996;
       }
       #agy-chat-pet-root {
         position: fixed;
@@ -2772,6 +3338,31 @@
     syncRoofPet(st);
   }
 
+  function getPetPortalLayer() {
+    let layer = document.getElementById('agy-pet-portal-layer');
+    if (!layer && document.body) {
+      layer = document.createElement('div');
+      layer.id = 'agy-pet-portal-layer';
+      layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9997;overflow:hidden;';
+      document.body.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function spawnDoorPortalAt(centerX, bottomY, widthPx, heightPx, extraCls) {
+    const layer = getPetPortalLayer();
+    if (!layer) return null;
+    const el = document.createElement('div');
+    el.className = 'agy-door-portal' + (extraCls ? ' ' + extraCls : '');
+    el.style.width = `${Math.round(widthPx)}px`;
+    el.style.height = `${Math.round(heightPx)}px`;
+    el.style.left = `${Math.round(centerX - widthPx / 2)}px`;
+    el.style.top = `${Math.round(bottomY - heightPx + Math.round(heightPx * 0.08))}px`;
+    el.innerHTML = FORS_DOOR_PORTAL_SVG;
+    layer.appendChild(el);
+    return el;
+  }
+
   function destroyRoofPet() {
     if (window.__AGY_ROOF_PET_INTERVAL__) {
       clearInterval(window.__AGY_ROOF_PET_INTERVAL__);
@@ -2785,6 +3376,11 @@
       clearTimeout(window.__AGY_ROOF_PET_HAPPY_TIMER__);
       window.__AGY_ROOF_PET_HAPPY_TIMER__ = 0;
     }
+    if (Array.isArray(window.__AGY_ROOF_TP_TIMERS__)) {
+      window.__AGY_ROOF_TP_TIMERS__.forEach(id => clearTimeout(id));
+    }
+    window.__AGY_ROOF_TP_TIMERS__ = [];
+    document.querySelectorAll('.agy-roof-door-portal').forEach(p => p.remove());
     if (window.__AGY_ROOF_PET_RO__) {
       try { window.__AGY_ROOF_PET_RO__.disconnect(); } catch (e) {}
       window.__AGY_ROOF_PET_RO__ = null;
@@ -2855,6 +3451,65 @@
     let roamX = 0;
     let state = 'idle';
     let lastActivity = Date.now();
+    let roofTeleporting = false;
+    let lastRoofTpMs = Date.now() - 8000;
+    const roofCanTeleport = Boolean(PET_CATALOG[petType] && PET_CATALOG[petType].canTeleport);
+
+    function scheduleRoofTp(fn, ms) {
+      window.__AGY_ROOF_TP_TIMERS__ = window.__AGY_ROOF_TP_TIMERS__ || [];
+      const id = setTimeout(fn, ms);
+      window.__AGY_ROOF_TP_TIMERS__.push(id);
+      return id;
+    }
+
+    function roofDoorBlink(targetX) {
+      if (roofTeleporting || !sprite) return;
+      const clamped = Math.max(0, Math.min(maxWalkX, Math.round(targetX)));
+      if (Math.abs(clamped - roamX) < 36) return;
+      roofTeleporting = true;
+      lastRoofTpMs = Date.now();
+      if (window.__AGY_ROOF_PET_WALK_TIMER__) {
+        clearTimeout(window.__AGY_ROOF_PET_WALK_TIMER__);
+        window.__AGY_ROOF_PET_WALK_TIMER__ = 0;
+      }
+      const rootLeft = parseFloat(root.style.left) || 0;
+      const rootTop = parseFloat(root.style.top) || 0;
+      const pW = Math.round(petSize * 0.95);
+      const pH = Math.round(petSize * 1.24);
+      const origCx = rootLeft + roamX + petSize / 2;
+      const destCx = rootLeft + clamped + petSize / 2;
+      const botY = rootTop + petSize;
+      sprite.setAttribute('data-facing', clamped < roamX ? 'left' : 'right');
+      spawnRoofParticle('✦');
+      const pOrig = spawnDoorPortalAt(origCx, botY, pW, pH, 'agy-roof-door-portal');
+      scheduleRoofTp(() => {
+        if (!document.getElementById('agy-roof-pet-root')) return;
+        setState('teleport-out');
+      }, 220);
+      scheduleRoofTp(() => {
+        if (!document.getElementById('agy-roof-pet-root')) return;
+        setState('teleport-hidden');
+        const pDest = spawnDoorPortalAt(destCx, botY, pW, pH, 'agy-roof-door-portal');
+        roamX = clamped;
+        mover.style.transition = 'none';
+        mover.style.transform = `translate3d(${roamX}px, 0, 0)`;
+        scheduleRoofTp(() => {
+          if (!document.getElementById('agy-roof-pet-root')) return;
+          setState('teleport-in');
+          spawnRoofParticle('✦');
+        }, 180);
+        scheduleRoofTp(() => {
+          if (pOrig) pOrig.classList.add('agy-door-closing');
+          if (pDest) pDest.classList.add('agy-door-closing');
+          if (state === 'teleport-in') setState('idle');
+        }, 560);
+        scheduleRoofTp(() => {
+          if (pOrig) pOrig.remove();
+          if (pDest) pDest.remove();
+          roofTeleporting = false;
+        }, 1020);
+      }, 500);
+    }
 
     function setState(next) {
       if (state === next) return;
@@ -2945,7 +3600,7 @@
     }, { signal: ac.signal });
 
     window.__AGY_ROOF_PET_INTERVAL__ = setInterval(() => {
-      if (document.hidden || state === 'happy') return;
+      if (document.hidden || state === 'happy' || roofTeleporting) return;
       if (!syncAnchor(false)) return;
       const now = Date.now();
       const aiStreaming = Boolean(document.querySelector('.shimmer-text-mask'));
@@ -2969,7 +3624,11 @@
       }
       if (rp.roam && state === 'idle' && maxWalkX > 24 && Math.random() < 0.42) {
         const next = Math.round(Math.random() * maxWalkX);
-        if (Math.abs(next - roamX) > 22) walkTo(next, 1);
+        if (roofCanTeleport && maxWalkX > 72 && now - lastRoofTpMs > 18000 && Math.abs(next - roamX) > 48 && Math.random() < 0.42) {
+          roofDoorBlink(next);
+        } else if (Math.abs(next - roamX) > 22) {
+          walkTo(next, 1);
+        }
       }
     }, 2400);
   }
@@ -2987,6 +3646,11 @@
       clearTimeout(window.__AGY_PET_BUBBLE_TIMER__);
       window.__AGY_PET_BUBBLE_TIMER__ = 0;
     }
+    if (Array.isArray(window.__AGY_PET_TP_TIMERS__)) {
+      window.__AGY_PET_TP_TIMERS__.forEach(id => clearTimeout(id));
+    }
+    window.__AGY_PET_TP_TIMERS__ = [];
+    document.querySelectorAll('.agy-door-portal:not(.agy-roof-door-portal)').forEach(p => p.remove());
     if (window.__AGY_PET_RO__) {
       try { window.__AGY_PET_RO__.disconnect(); } catch (e) {}
       window.__AGY_PET_RO__ = null;
@@ -3023,12 +3687,26 @@
     root.style.right = `${Math.max(6, Math.min(window.innerWidth - petSize - 6, initRight))}px`;
     root.style.bottom = `${Math.max(6, Math.min(window.innerHeight - petSize - 6, initBottom))}px`;
 
-    const bodyMarkup = (petType === 'custom' && customImgUrl)
-      ? `<img class="agy-pet-custom-img" src="${escapeHtml(customImgUrl)}" alt="Chat Pet" draggable="false" />`
-      : (PET_CATALOG[petType].svg || PET_CATALOG.black_cat.svg);
+    const petMeta = PET_CATALOG[petType] || PET_CATALOG.black_cat;
+    const canTeleport = Boolean(petMeta.canTeleport);
+    let bodyMarkup;
+    if (petType === 'custom' && customImgUrl) {
+      bodyMarkup = `<img class="agy-pet-custom-img" src="${escapeHtml(customImgUrl)}" alt="Chat Pet" draggable="false" />`;
+    } else if (petMeta.isForsChibi && PET_ASSETS && PET_ASSETS.fors_idle) {
+      const uIdle = toFastAssetUrl(PET_ASSETS.fors_idle);
+      const uCast = toFastAssetUrl(PET_ASSETS.fors_cast || PET_ASSETS.fors_idle);
+      const uSleep = toFastAssetUrl(PET_ASSETS.fors_sleep || PET_ASSETS.fors_idle);
+      bodyMarkup = `<div class="agy-pet-fors-wrap">
+        <img class="agy-pet-custom-img agy-fors-pose agy-fors-idle" src="${escapeHtml(uIdle)}" alt="Fors Wall Chibi" draggable="false" />
+        <img class="agy-pet-custom-img agy-fors-pose agy-fors-cast" src="${escapeHtml(uCast)}" alt="Fors Wall Door Opening" draggable="false" />
+        <img class="agy-pet-custom-img agy-fors-pose agy-fors-sleep" src="${escapeHtml(uSleep)}" alt="Fors Wall Sleeping" draggable="false" />
+      </div>`;
+    } else {
+      bodyMarkup = petMeta.svg || PET_CATALOG.black_cat.svg;
+    }
 
     const initBond = getPetBondInfo(pc.bondExp);
-    const displayName = escapeHtml(String(pc.name || '').trim() || PET_CATALOG[petType].label);
+    const displayName = escapeHtml(String(pc.name || '').trim() || petMeta.label);
 
     root.innerHTML = `
       <div id="agy-chat-pet-mover">
@@ -3038,6 +3716,7 @@
             <span id="agy-pet-menu-lvl" style="font-size:10.5px;opacity:0.85;">Lv.${initBond.level} • ${escapeHtml(initBond.title)}</span>
           </div>
           <div class="agy-pet-menu-row">
+            ${canTeleport ? '<button type="button" data-pet-act="teleport">🚪 Mở cổng</button>' : ''}
             <button type="button" data-pet-act="feed">🍰 Cho ăn</button>
             <button type="button" data-pet-act="play">🎾 Chơi</button>
             <button type="button" data-pet-act="sleep">💤 Ngủ/Thức</button>
@@ -3045,7 +3724,7 @@
           </div>
         </div>
         <div id="agy-chat-pet-bubble"></div>
-        <div id="agy-chat-pet-sprite" data-pet-state="idle" data-facing="right" title="Click: vuốt ve • Click nhanh: chọc ghẹo • Double-click: menu • Kéo: di chuyển" style="width: ${petSize}px; height: ${petSize}px;">
+        <div id="agy-chat-pet-sprite" data-pet-state="idle" data-facing="right" title="${canTeleport ? 'Fors Wall • Click: vuốt ve • Double-click: mở cổng / menu • Kéo: di chuyển' : 'Click: vuốt ve • Click nhanh: chọc ghẹo • Double-click: menu • Kéo: di chuyển'}" style="width: ${petSize}px; height: ${petSize}px;">
           <div class="agy-pet-face-wrap">${bodyMarkup}</div>
         </div>
       </div>
@@ -3079,6 +3758,166 @@
     let activeWorkSec = 0;
     let curBondExp = parseFiniteInt(pc.bondExp, 0);
     let walkEndTimer = 0;
+    let isTeleporting = false;
+    let lastTeleportMs = Date.now() - 12000;
+
+    function syncOverlayAlign() {
+      const r = sprite.getBoundingClientRect();
+      const alignLeft = (r.left + r.width / 2) < window.innerWidth * 0.45;
+      if (bubble) {
+        bubble.style.left = alignLeft ? '0px' : 'auto';
+        bubble.style.right = alignLeft ? 'auto' : '0px';
+      }
+      if (menu) {
+        menu.style.left = alignLeft ? '0px' : 'auto';
+        menu.style.right = alignLeft ? 'auto' : '0px';
+      }
+    }
+    syncOverlayAlign();
+
+    function scheduleTp(fn, ms) {
+      window.__AGY_PET_TP_TIMERS__ = window.__AGY_PET_TP_TIMERS__ || [];
+      const id = setTimeout(fn, ms);
+      window.__AGY_PET_TP_TIMERS__.push(id);
+      return id;
+    }
+
+    function pickTeleportTarget() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const shell = document.querySelector('.agy-shell');
+      const sidebarW = shell ? Math.max(0, parseFloat(shell.style.getPropertyValue('--agy-sidebar-w')) || 0) : 0;
+      const hdrH = shell ? Math.max(54, parseFloat(shell.style.getPropertyValue('--agy-hdr-h')) || 56) : 56;
+      const hasHole = document.body.getAttribute('data-has-browser-hole') === 'true';
+      let maxRightEdge = vw - 18;
+      if (hasHole) {
+        const holeEl = window.__AGY_HOLE_EL__ || document.querySelector('[data-browser-hole]');
+        if (holeEl) {
+          const hr = holeEl.getBoundingClientRect();
+          if (hr.left > sidebarW + petSize + 60) {
+            maxRightEdge = Math.min(maxRightEdge, Math.round(hr.left - 18));
+          }
+        }
+      }
+      const minLeft = Math.min(vw - petSize - 24, Math.max(20, Math.round(sidebarW + 20)));
+      const maxLeft = Math.max(minLeft + 24, Math.round(maxRightEdge - petSize));
+      const minTop = Math.min(vh - petSize - 24, Math.round(hdrH + 18));
+      const maxTop = Math.max(minTop + 24, Math.round(vh - petSize - 18));
+      const spanW = Math.max(1, maxLeft - minLeft);
+      const spanH = Math.max(1, maxTop - minTop);
+
+      // Scenic perimeter & corner anchor zones so Fors never obscures center chat text
+      const candidates = [
+        { left: maxLeft, top: maxTop },
+        { left: minLeft, top: maxTop },
+        { left: maxLeft, top: Math.round(minTop + spanH * 0.56) },
+        { left: minLeft, top: Math.round(minTop + spanH * 0.58) },
+        { left: maxLeft, top: Math.round(minTop + spanH * 0.16) },
+        { left: Math.round(minLeft + spanW * 0.18), top: maxTop },
+        { left: Math.round(minLeft + spanW * 0.82), top: maxTop },
+        { left: Math.round(minLeft + spanW * 0.50), top: maxTop }
+      ];
+
+      const cur = sprite.getBoundingClientRect();
+      const minJump = Math.max(120, Math.min(280, spanW * 0.30));
+      const far = candidates.filter(c => Math.hypot(c.left - cur.left, c.top - cur.top) >= minJump);
+      const pool = far.length > 0 ? far : candidates;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const jitterX = Math.round((Math.random() - 0.5) * 24);
+      const jitterY = Math.round((Math.random() - 0.5) * 18);
+      const destLeft = Math.max(minLeft, Math.min(maxLeft, pick.left + jitterX));
+      const destTop = Math.max(minTop, Math.min(maxTop, pick.top + jitterY));
+      return {
+        left: destLeft,
+        top: destTop,
+        right: Math.max(6, Math.round(vw - destLeft - petSize)),
+        bottom: Math.max(6, Math.round(vh - destTop - petSize))
+      };
+    }
+
+    function triggerDoorTeleport(manual) {
+      if (!canTeleport || isTeleporting || isDragging || !document.getElementById('agy-chat-pet-root')) return;
+      isTeleporting = true;
+      manualSleep = false;
+      lastTeleportMs = Date.now();
+      if (walkEndTimer) {
+        clearTimeout(walkEndTimer);
+        walkEndTimer = 0;
+      }
+
+      const curRect = sprite.getBoundingClientRect();
+      const target = pickTeleportTarget();
+      const portalW = Math.round(petSize * 0.96);
+      const portalH = Math.round(petSize * 1.24);
+      const origCx = curRect.left + curRect.width / 2;
+      const origBot = curRect.bottom;
+      const destCx = target.left + petSize / 2;
+      const destBot = target.top + petSize;
+
+      sprite.setAttribute('data-facing', destCx < origCx ? 'left' : 'right');
+      syncOverlayAlign();
+      setPetState('teleport-cast');
+      spawnParticle('✦', -8);
+      setTimeout(() => spawnParticle('✧', 10), 110);
+      if (pc.speech) showPetBubble(pickPetLine(pc, 'teleport'), 1550);
+
+      let pOrig = null;
+      let pDest = null;
+
+      // Phase 1: Illusory Starry Door blooms behind Fors
+      scheduleTp(() => {
+        if (!document.getElementById('agy-chat-pet-root')) return;
+        pOrig = spawnDoorPortalAt(origCx, origBot, portalW, portalH, '');
+      }, 120);
+
+      // Phase 2: Fors steps into the Door & dissolves into starlight
+      scheduleTp(() => {
+        if (!document.getElementById('agy-chat-pet-root')) return;
+        setPetState('teleport-out');
+        spawnParticle('✦', 0);
+        spawnParticle('✧', -12);
+      }, 540);
+
+      // Phase 3: Cross Spirit World -> destination Door blooms & Fors relocates invisibly
+      scheduleTp(() => {
+        if (!document.getElementById('agy-chat-pet-root')) return;
+        setPetState('teleport-hidden');
+        pDest = spawnDoorPortalAt(destCx, destBot, portalW, portalH, '');
+        roamX = 0;
+        mover.style.transition = 'none';
+        mover.style.transform = 'translate3d(0, 0, 0)';
+        root.style.left = '';
+        root.style.top = '';
+        root.style.right = `${target.right}px`;
+        root.style.bottom = `${target.bottom}px`;
+        sprite.setAttribute('data-facing', destCx < window.innerWidth * 0.5 ? 'right' : 'left');
+        syncOverlayAlign();
+      }, 880);
+
+      // Phase 4: Emerge smoothly out of destination Starry Door
+      scheduleTp(() => {
+        if (!document.getElementById('agy-chat-pet-root')) return;
+        setPetState('teleport-in');
+        spawnParticle('✦', -8);
+        setTimeout(() => spawnParticle('✧', 9), 120);
+        if (pc.speech && (manual || Math.random() < 0.72)) {
+          showPetBubble(pickPetLine(pc, 'teleportArrive'), 2100);
+        }
+      }, 1060);
+
+      // Phase 5: Close both Doors and settle back into idle stance
+      scheduleTp(() => {
+        if (pOrig) pOrig.classList.add('agy-door-closing');
+        if (pDest) pDest.classList.add('agy-door-closing');
+        if (state === 'teleport-in') setPetState(manualSleep ? 'sleep' : 'idle');
+      }, 1500);
+
+      scheduleTp(() => {
+        if (pOrig) pOrig.remove();
+        if (pDest) pDest.remove();
+        isTeleporting = false;
+      }, 1980);
+    }
 
     function walkToX(targetX, speedBoost) {
       const clamped = Math.round(targetX);
@@ -3168,7 +4007,7 @@
     if (pc.eyeTrack) {
       document.addEventListener('pointermove', (e) => {
         const now = Date.now();
-        if (isDragging || state === 'sleep' || now - lastPointerMs < 120 || now - lastScrollMs < 400) return;
+        if (isDragging || isTeleporting || state === 'sleep' || now - lastPointerMs < 120 || now - lastScrollMs < 400) return;
         lastPointerMs = now;
         const rect = sprite.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
@@ -3200,7 +4039,7 @@
         if (state === 'sleep') {
           showPetBubble(pickPetLine(pc, 'wake'), 1400);
         }
-        if (state !== 'happy' && state !== 'tickle' && state !== 'eat' && !isDragging) {
+        if (state !== 'happy' && state !== 'tickle' && state !== 'eat' && !isDragging && !isTeleporting) {
           setPetState('typing');
         }
         recentKeys.push(now);
@@ -3226,7 +4065,10 @@
       const act = btn.dataset.petAct;
       menu.classList.remove('agy-pet-menu-open');
       lastActivity = Date.now();
-      if (act === 'feed') {
+      if (act === 'teleport') {
+        triggerDoorTeleport(true);
+        addBondExp(2);
+      } else if (act === 'feed') {
         manualSleep = false;
         triggerTempState('eat', 1400);
         spawnParticle('🍰', -6);
@@ -3235,9 +4077,13 @@
         addBondExp(5);
       } else if (act === 'play') {
         manualSleep = false;
-        walkToX(roamX === 0 ? -85 : 0, 1.35);
-        spawnParticle('🎾', 4);
-        showPetBubble(pickPetLine(pc, 'play'), 2000);
+        if (canTeleport && Math.random() < 0.55) {
+          triggerDoorTeleport(true);
+        } else {
+          walkToX(roamX === 0 ? -85 : 0, 1.35);
+          spawnParticle(canTeleport ? '✦' : '🎾', 4);
+          showPetBubble(pickPetLine(pc, 'play'), 2000);
+        }
         addBondExp(3);
       } else if (act === 'sleep') {
         if (state === 'sleep') {
@@ -3258,12 +4104,14 @@
     sprite.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (isTeleporting) return;
+      syncOverlayAlign();
       if (menu) menu.classList.toggle('agy-pet-menu-open');
       if (bubble) bubble.classList.remove('agy-pet-bubble-show');
     }, { signal: ac.signal });
 
     sprite.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || isTeleporting) return;
       isDragging = true;
       dragMoved = false;
       startX = e.clientX;
@@ -3301,6 +4149,7 @@
         const savedBottom = Math.round(parseFloat(root.style.bottom) || 18);
         roamX = 0;
         mover.style.transform = 'translate3d(0, 0, 0)';
+        syncOverlayAlign();
         applyTheme({ petConfig: { ...curSt.petConfig, posRight: savedRight, posBottom: savedBottom } });
       } else {
         const now = Date.now();
@@ -3329,7 +4178,7 @@
 
     // Smart 2.5s context heartbeat (0% idle CPU)
     window.__AGY_PET_INTERVAL__ = setInterval(() => {
-      if (document.hidden || isDragging || state === 'happy' || state === 'tickle' || state === 'eat') return;
+      if (document.hidden || isDragging || isTeleporting || state === 'happy' || state === 'tickle' || state === 'eat') return;
       const now = Date.now();
 
       // Track active work duration for 45-min wellness reminder
@@ -3407,10 +4256,16 @@
         }
         return;
       }
-      // Corner roaming (avoids split embedded browser pane)
+      // Door Pathway occasional teleportation or gentle corner roaming (avoids split embedded browser pane)
       const hasHole = document.body.getAttribute('data-has-browser-hole') === 'true';
-      if (pc.roam && !hasHole && state === 'idle' && Math.random() < 0.26) {
-        const nextX = roamX === 0 ? -(45 + Math.round(Math.random() * 85)) : 0;
+      if (canTeleport && pc.roam && state === 'idle' && !isTeleporting && now - lastTeleportMs > 22000 && Math.random() < 0.34) {
+        triggerDoorTeleport(false);
+        return;
+      }
+      if (pc.roam && !hasHole && state === 'idle' && Math.random() < 0.24) {
+        const curRect = sprite.getBoundingClientRect();
+        const dirSign = curRect.left < window.innerWidth * 0.35 ? 1 : -1;
+        const nextX = roamX === 0 ? dirSign * (45 + Math.round(Math.random() * 85)) : 0;
         walkToX(nextX, 1);
       }
     }, 2500);
@@ -3451,6 +4306,8 @@
     clearTitleBarTimers();
     destroyChatPet();
     destroyRoofPet();
+    const portalLayer = document.getElementById('agy-pet-portal-layer');
+    if (portalLayer) portalLayer.remove();
     if (window.__AGY_TICK_TIMER__) {
       clearTimeout(window.__AGY_TICK_TIMER__);
       window.__AGY_TICK_TIMER__ = 0;
@@ -6344,7 +7201,7 @@
       if (m.type === 'childList') {
         const t = m.target;
         // Skip high-frequency chat token streaming, composer typing & chat pet particles
-        if (t && t.nodeType === 1 && t.closest && (t.closest('[data-testid="agent-response"]') || t.closest('.surface-composer') || t.closest('#agy-chat-pet-root') || t.closest('#agy-roof-pet-root'))) {
+        if (t && t.nodeType === 1 && t.closest && (t.closest('[data-testid="agent-response"]') || t.closest('.surface-composer') || t.closest('#agy-chat-pet-root') || t.closest('#agy-roof-pet-root') || t.closest('#agy-pet-portal-layer'))) {
           continue;
         }
         relevantChildChange = true;
@@ -6361,6 +7218,8 @@
     clearTitleBarTimers();
     destroyChatPet();
     destroyRoofPet();
+    const portalLayer = document.getElementById('agy-pet-portal-layer');
+    if (portalLayer) portalLayer.remove();
     if (window.__AGY_TICK_TIMER__) {
       clearTimeout(window.__AGY_TICK_TIMER__);
       window.__AGY_TICK_TIMER__ = 0;

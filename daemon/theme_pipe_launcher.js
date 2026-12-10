@@ -463,7 +463,8 @@ function main() {
             await sendCdp('Runtime.addBinding', { name: 'agyFetchImageUrl' }, sessionId).catch(() => {});
 
             await reinjectState(state);
-            log(`Attached pipe target ${targetId} (${info.url})`);
+            const safeUrl = String(info.url || '').split('#')[0].split('?')[0];
+            log(`Attached pipe target ${targetId} (${safeUrl})`);
         } catch (err) {
             log(`Pipe attach error for ${targetId}: ${err.message}`);
         } finally {

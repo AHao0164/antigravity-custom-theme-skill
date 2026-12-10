@@ -22,6 +22,12 @@ ASSET_KEYS = ("wallpaper", "sticker", "cornerSvg", "userAvatar", "agentAvatar")
 AVATAR_KEYS = {"userAvatar", "agentAvatar"}
 AVATAR_MAX_DIM = 256
 PLACEHOLDER = "/*__THEMES_PLACEHOLDER__*/{}"
+PET_ASSETS_PLACEHOLDER = "/*__PET_ASSETS_PLACEHOLDER__*/{}"
+PET_ASSET_FILES = {
+    "fors_idle": "assets/fors_pet_idle.webp",
+    "fors_cast": "assets/fors_pet_cast.webp",
+    "fors_sleep": "assets/fors_pet_sleep.webp",
+}
 DEFAULT_MAX_DIM = 2560
 WEBP_QUALITY = 88
 
@@ -99,9 +105,10 @@ def resolve_asset_value(value: object, themes_dir: Path, max_dim: int) -> object
 
 def minify_js_safe(src: str) -> str:
     """Zero-dependency safe whitespace/comment trimmer for engine/core.js."""
-    # Preserve the themes placeholder token while stripping standalone /* ... */ comments.
+    # Preserve placeholder tokens while stripping standalone /* ... */ comments.
     sentinel = "__AGY_KEEP_THEMES_PLACEHOLDER__"
-    work = src.replace(PLACEHOLDER, sentinel, 1)
+    pet_sentinel = "__AGY_KEEP_PET_ASSETS_PLACEHOLDER__"
+    work = src.replace(PLACEHOLDER, sentinel, 1).replace(PET_ASSETS_PLACEHOLDER, pet_sentinel, 1)
     work = re.sub(r"/\*[\s\S]*?\*/", "", work)
     lines: list[str] = []
     for raw_line in work.splitlines():
@@ -109,7 +116,7 @@ def minify_js_safe(src: str) -> str:
         if not stripped or stripped.startswith("//"):
             continue
         lines.append(stripped)
-    return "\n".join(lines).replace(sentinel, PLACEHOLDER, 1)
+    return "\n".join(lines).replace(sentinel, PLACEHOLDER, 1).replace(pet_sentinel, PET_ASSETS_PLACEHOLDER, 1)
 
 
 def build_payload(themes_path: Path, engine_path: Path, out_path: Path, max_dim: int, minify: bool = True) -> None:
@@ -149,6 +156,15 @@ def build_payload(themes_path: Path, engine_path: Path, out_path: Path, max_dim:
 
     themes_json = json.dumps(resolved_themes, ensure_ascii=False, separators=(",", ":"))
     compiled = engine_src.replace(PLACEHOLDER, themes_json, 1)
+
+    if PET_ASSETS_PLACEHOLDER in compiled:
+        resolved_pet_assets: dict[str, str] = {}
+        for p_key, rel_path in PET_ASSET_FILES.items():
+            full_p = (themes_dir / rel_path).resolve()
+            if full_p.is_file():
+                resolved_pet_assets[p_key] = str(resolve_asset_value(rel_path, themes_dir, AVATAR_MAX_DIM))
+        pet_assets_json = json.dumps(resolved_pet_assets, ensure_ascii=False, separators=(",", ":"))
+        compiled = compiled.replace(PET_ASSETS_PLACEHOLDER, pet_assets_json, 1)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(compiled, encoding="utf-8")

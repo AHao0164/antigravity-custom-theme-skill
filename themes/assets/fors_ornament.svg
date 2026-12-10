@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 38" fill="none">
+  <defs>
+    <linearGradient id="fmBreeze" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#6b96b8" stop-opacity="0.14"/>
+      <stop offset="38%" stop-color="#5f8256" stop-opacity="0.85"/>
+      <stop offset="72%" stop-color="#9a7448" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#c98aa4" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="fmQuill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e3ba6e"/>
+      <stop offset="60%" stop-color="#b8843f"/>
+      <stop offset="100%" stop-color="#7c562c"/>
+    </linearGradient>
+  </defs>
+  <!-- Meadow breeze hairline arc -->
+  <path d="M 8 27 Q 64 15 120 25" stroke="url(#fmBreeze)" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M 22 30 Q 68 20 112 28" stroke="#6b96b8" stroke-width="0.75" stroke-dasharray="2.5 3" opacity="0.55"/>
+  <!-- Minimalist novelist feather quill -->
+  <g transform="translate(76, 17) rotate(-18)">
+    <path d="M -16 4 C -10 -4, 4 -6, 14 -3 C 8 2, -2 5, -13 5 Z" fill="url(#fmQuill)" opacity="0.92"/>
+    <path d="M -19 6 L 12 -2" stroke="#5b3d22" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M -2 -2 L 0 -5 M 4 -3 L 5 -5" stroke="#fdf7eb" stroke-width="0.75" opacity="0.8"/>
+  </g>
+  <!-- Tiny meadow wildflower & leaves -->
+  <g transform="translate(38, 19)">
+    <path d="M -6 3 Q -2 0 1 2" stroke="#4d7348" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M 5 3 Q 2 0 -1 2" stroke="#4d7348" stroke-width="1.15" stroke-linecap="round"/>
+    <circle cx="0" cy="-1.5" r="2.1" fill="#d396ae" opacity="0.9"/>
+    <circle cx="-2.1" cy="0.5" r="1.7" fill="#dfadbe" opacity="0.88"/>
+    <circle cx="2.1" cy="0.5" r="1.7" fill="#dfadbe" opacity="0.88"/>
+    <circle cx="0" cy="0.3" r="1.1" fill="#e5be69"/>
+  </g>
+  <!-- Floating dandelion light motes & Magician star -->
+  <path d="M 104 14 L 105 11.4 L 107.6 10.4 L 105 9.4 L 104 6.8 L 103 9.4 L 100.4 10.4 L 103 11.4 Z" fill="#c89446" opacity="0.92"/>
+  <path d="M 22 17 L 22.8 14.9 L 24.9 14.1 L 22.8 13.3 L 22 11.2 L 21.2 13.3 L 19.1 14.1 L 21.2 14.9 Z" fill="#6b96b8" opacity="0.88"/>
+  <circle cx="54" cy="11" r="1.15" fill="#c89446" opacity="0.78"/>
+  <circle cx="94" cy="19" r="1.0" fill="#5f8256" opacity="0.7"/>
+</svg>

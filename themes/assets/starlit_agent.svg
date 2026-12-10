@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aBg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#0d1528"/>
+      <stop offset="55%" stop-color="#182a44"/>
+      <stop offset="100%" stop-color="#243a54"/>
+    </linearGradient>
+    <radialGradient id="aGlow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#7eb8d6" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#7eb8d6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aStar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8e4c1"/>
+      <stop offset="55%" stop-color="#e6b97a"/>
+      <stop offset="100%" stop-color="#7eb8d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="32" fill="url(#aBg)"/>
+  <rect width="64" height="64" rx="32" fill="url(#aGlow)"/>
+  <circle cx="32" cy="32" r="30.5" stroke="#7eb8d6" stroke-opacity="0.52" stroke-width="1.5"/>
+  <!-- Celestial orbit ring -->
+  <ellipse cx="32" cy="32" rx="19" ry="8.5" transform="rotate(-28 32 32)" stroke="#7eb8d6" stroke-opacity="0.45" stroke-width="1.2"/>
+  <!-- 4-point Polaris star -->
+  <path d="M 32 14 L 35.4 28.6 L 50 32 L 35.4 35.4 L 32 50 L 28.6 35.4 L 14 32 L 28.6 28.6 Z" fill="url(#aStar)"/>
+  <circle cx="32" cy="32" r="2.6" fill="#ffffff" opacity="0.92"/>
+  <!-- Companion stars -->
+  <circle cx="46" cy="19" r="1.4" fill="#f8e4c1" opacity="0.9"/>
+  <circle cx="19" cy="45" r="1.2" fill="#bae6fd" opacity="0.85"/>
+</svg>

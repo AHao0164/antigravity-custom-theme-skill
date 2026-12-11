@@ -2384,9 +2384,6 @@
     const avRadius = Math.min(50, Math.max(0, Number.isFinite(Number(st.avatarRadius)) ? Number(st.avatarRadius) : 50));
 
     const avatarCss = `
-      .agy-shell [data-testid="user-message"] {
-        contain: layout style;
-      }
       ${effectiveUserAvatar ? `
       .agy-shell [data-testid="user-message"] {
         position: relative !important;
@@ -2460,8 +2457,8 @@
         padding: 12px 16px !important;
         box-shadow: none !important;
         box-sizing: border-box !important;
-        overflow: hidden !important;
-        contain: layout style;
+        overflow-x: clip !important;
+        overflow-y: visible !important;
       }
       .agy-shell [data-testid="agent-response"] .md-table-bleed,
       .agy-shell [data-testid="agent-response"] .md-table-host {

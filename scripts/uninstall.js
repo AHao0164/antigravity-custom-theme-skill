@@ -86,6 +86,7 @@ foreach ($d in $Dirs) {
             $isPipe = ($Sc.TargetPath -imatch 'wscript\\.exe$') -and ($Sc.Arguments -imatch 'silent-pipe-launch\\.vbs')
             $hasFlag = ($Sc.TargetPath -imatch '\\\\Antigravity\\.exe$') -and ($Sc.Arguments -match '--remote-debugging-port')
             if ($isPipe -and $AgyExe) {
+                if ($_.IsReadOnly) { $_.IsReadOnly = $false }
                 $Sc.TargetPath = $AgyExe
                 $Sc.Arguments = ''
                 $Sc.WorkingDirectory = Split-Path -Parent $AgyExe
@@ -94,6 +95,7 @@ foreach ($d in $Dirs) {
                 $Sc.Save()
                 Write-Output "[uninstall] Restored shortcut from pipe mode: $($_.FullName)"
             } elseif ($hasFlag) {
+                if ($_.IsReadOnly) { $_.IsReadOnly = $false }
                 $Sc.Arguments = ($Sc.Arguments -replace '\\s*--remote-debugging-port(=\\S+)?', '').Trim()
                 $Sc.Save()
                 Write-Output "[uninstall] Removed CDP port flag from shortcut: $($_.FullName)"

@@ -102,6 +102,7 @@ foreach ($SearchDir in $ShortcutSearchDirs) {
             $isAgyDirect = $Sc.TargetPath -and ($Sc.TargetPath -imatch '\\Antigravity\.exe$')
             $isAlreadyPipe = ($Sc.TargetPath -imatch '\\wscript\.exe$' -or $Sc.TargetPath -ieq 'wscript.exe') -and ($Sc.Arguments -imatch 'silent-pipe-launch\.vbs')
             if ($isAgyDirect -or $isAlreadyPipe) {
+                if ($_.IsReadOnly) { $_.IsReadOnly = $false }
                 $Sc.TargetPath = (Join-Path $env:SystemRoot 'System32\wscript.exe')
                 $Sc.Arguments = """$VbsPath"""
                 $Sc.WorkingDirectory = $RepoRoot
@@ -109,8 +110,10 @@ foreach ($SearchDir in $ShortcutSearchDirs) {
                 $Sc.WindowStyle = 7
                 $Sc.Description = 'Antigravity (Custom Theme - Zero-Port Pipe Mode)'
                 $Sc.Save()
+                # Lock shortcut read-only so Antigravity's startup AUMID check cannot overwrite it back to Antigravity.exe
+                $_.IsReadOnly = $true
                 $PatchedCount++
-                Write-Host "[install-win-pipe] Switched shortcut to zero-port pipe mode: $($_.FullName)"
+                Write-Host "[install-win-pipe] Switched shortcut to zero-port pipe mode (read-only protected): $($_.FullName)"
             }
         } catch {
             # Ignore protected shortcuts

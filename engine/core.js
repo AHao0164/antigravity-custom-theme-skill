@@ -2076,12 +2076,22 @@
 
     const wpCss = st.wpEnabled ? `
       .agy-shell {
+        position: relative !important;
+        isolation: isolate !important;
         --agy-wp-layers: ${bgLayers};
         background-image: var(--agy-wp-layers) !important;
         background-size: cover !important;
         background-position: ${bgPosition} !important;
         background-repeat: no-repeat !important;
         image-rendering: auto !important;
+      }
+      .agy-shell > div:first-of-type {
+        position: relative !important;
+        z-index: 3 !important;
+      }
+      .agy-shell > div:not(:first-of-type) {
+        position: relative !important;
+        z-index: 2 !important;
       }
       .agy-sheet,
       .agy-inset-shell,
@@ -2097,7 +2107,12 @@
         background-color: transparent !important;
         background-image: none !important;
       }
-      /* Browser split-pane hole cutout: keep wallpaper & L-glass visible outside [data-browser-hole] without covering live BrowserView */
+      /* Browser split-pane hole cutout: keep wallpaper & L-glass visible outside [data-browser-hole] without covering live BrowserView or UI */
+      body[data-has-browser-hole="true"] .agy-shell[data-agy-hole-active="1"] {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+      }
       body[data-has-browser-hole="true"] .agy-shell[data-agy-hole-active="1"]::after {
         content: "";
         position: absolute;

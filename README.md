@@ -33,15 +33,15 @@ Turn any wallpaper, color palette, or custom character into a live, 60fps custom
   - **🎨 Giao diện (Themes):** Preset gallery + collapsible **4-Color Palette Editor**, **Auto-Palette Extractor** (extracts harmonious colors from any wallpaper), and **Save / Update / Delete Custom Presets**.
   - **🖼️ Nền & Avatar (Media):** **Background Studio** (upload, drag & drop, image URL, framing position, dimming & blur sliders) + **Avatar Studio** (User & AI Agent avatars via upload/drag-drop/URL, hide/reset, size & border-radius sliders).
   - **💬 Chat & Ô nhập (Chat UI):** Live **User Chat Bubble** editor (colors, gradient, opacity, radius, border width, custom sticker) + live **Composer Style** editor (background, border sync, double border, opacity, radius, pill badge tone).
-  - **🐾 Pet chính (Main Companion):** Full controls for **Interactive Chat Pet v2**.
+  - **🐾 Pet chính (Main Companion):** Full controls for **Chibi Virtual Pet**.
   - **👾 Pixel Pet (Roof Companion):** Independent controls for **Mini Pixel Pet** + **Pixel Studio** editor.
 - **Disk-Backed `user_assets/` Storage:** Uploaded & processed images are saved directly into gitignored `user_assets/` via daemon bindings (`agySaveUserAsset` / `agyLoadUserAssets`), keeping `localStorage` and `theme_config.json` tiny and fast.
 
 ### 3. Two Independent Interactive Chat Pets (60fps, 100% Local)
-- **Interactive Chat Pet v2 (Bottom-Right Companion, 44px–200px):**
-  - Built-in animated pets (`Mèo Đen`, `Shiba`, `Cáo Sakura`) plus custom PNG/WebP/GIF/SVG character support (preserving aspect ratio & transparency).
-  - 4 selectable personalities (`Dịu dàng`, `Tsundere`, `Lầy lội`, `Chuyên nghiệp`), custom character name & custom dialogue lines, Bond EXP & Level 1–10 system.
-  - Interactive behaviors: cursor eye-tracking, burst typing reaction, AI-finished celebration, approval/attention alert, 45-minute break reminder, click to pet, rapid-click tickle, double-click quick menu (Feed / Play / Sleep / Settings), and drag-and-drop repositioning.
+- **Chibi Virtual Pet (Main Companion, 56px–140px):**
+  - Six character choices include **Mochi Cat**, **Kitsune Fox**, **Koro Shiba**, **Mizu Slime**, **Fors Chibi**, and **Custom Upload** with optional local AI background removal.
+  - Let your Chibi roam along the bottom of the window or settle in a corner. Drag and drop it to reposition it, feed it snacks, or toss a ball for it to fetch.
+  - Earn XP and snacks through chat and AI activity. Level up to unlock accessories such as ribbons, glasses, crowns, and halos.
 - **Mini Pixel Pet (Independent Composer-Roof Walker, 28px–80px):**
   - Runs completely independently alongside the main pet, patrolling along the top edge of `.surface-composer` (`ResizeObserver`-anchored).
   - Built-in pixel pets (`Mèo Pixel`, `Corgi Pixel`, `Slime Pixel`), walk speed (`Chậm / Vừa / Nhanh`), crisp `image-rendering: pixelated` toggle, and horizontal spritesheet support (`1 / 2 / 4 / 6 / 8` frames).

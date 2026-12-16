@@ -24,21 +24,20 @@
   const STORAGE_ROOF_PET = 'agy_roof_pet_v3';
   const STORAGE_SYNC_REV = 'agy_sync_rev_v3';
 
+  const CHIBI_PROGRESS_DEFAULTS = {
+    level: 1, xp: 0, hunger: 100, happiness: 100, energy: 100, snacks: 5,
+    statsAt: 0, lastChatRewardAt: 0, lastTaskRewardAt: 0
+  };
   const DEFAULT_PET_CONFIG = {
+    chibiVersion: 1,
     enabled: true,
-    type: 'black_cat',
-    size: 68,
-    roam: true,
-    speech: true,
-    eyeTrack: true,
-    wellnessReminder: true,
-    personality: 'gentle',
-    name: '',
-    customLines: '',
-    bondExp: 0,
+    type: 'mochi_cat',
+    size: 84,
+    mode: 'roam',
+    name: 'Mochi',
     customImage: '',
-    posRight: null,
-    posBottom: null
+    accessory: 'auto',
+    ...CHIBI_PROGRESS_DEFAULTS
   };
 
   const DEFAULT_ROOF_PET_CONFIG = {
@@ -53,7 +52,6 @@
   };
 
   const ROOF_PET_KEYS = ['pixel_fors', 'pixel_cat', 'pixel_corgi', 'pixel_slime', 'custom'];
-  const MAIN_PET_KEYS = ['fors_wall', 'black_cat', 'shiba', 'sakura_fox', 'custom'];
 
   function renderPixelGridGroup(rows, palette, cls) {
     let rects = '';
@@ -521,338 +519,198 @@
     <circle cx="72" cy="26" r="1.8" fill="#fde68a" opacity="0.9"/>
   </svg>`;
 
-  const PET_BOND_TITLES = [
-    'Mới quen', 'Quen mặt', 'Bạn tốt', 'Đồng hành', 'Ăn ý',
-    'Thân thiết', 'Gắn bó', 'Tâm giao', 'Tri kỷ', 'Tri kỷ code đêm ★'
+  const CHIBI_ROSTER = {
+    mochi_cat: 'Mochi · Mèo tam thể',
+    kitsune_fox: 'Kitsune · Cáo cửu vĩ',
+    koro_shiba: 'Koro · Shiba Inu',
+    mizu_slime: 'Mizu · Slime',
+    fors_chibi: 'Fors · Pháp sư',
+    custom: 'Ảnh của bạn'
+  };
+  const CHIBI_ACCESSORIES = {
+    auto: ['Tự động', 1, ''],
+    none: ['Không đeo', 1, ''],
+    ribbon: ['Nơ', 3, '🎀'],
+    glasses: ['Kính', 5, '🕶️'],
+    crown: ['Vương miện', 8, '👑'],
+    halo: ['Hào quang', 12, '✨']
+  };
+  const CHIBI_MOODS = {
+    idle: 'Thư giãn', walk: 'Đi dạo', run: 'Chạy chơi', sit: 'Ngồi nghỉ',
+    sleep: 'Đang ngủ', work: 'Đang tập trung', happy: 'Vui quá!',
+    eat: 'Đang ăn', drag: 'Được bế lên'
+  };
+  const CHIBI_STATS = [
+    ['hunger', 'No bụng', '#f2b36d'],
+    ['happiness', 'Vui vẻ', '#f28eb5'],
+    ['energy', 'Năng lượng', '#73d6c4']
   ];
 
-  function getPetBondInfo(expRaw) {
-    const exp = Math.max(0, parseFiniteInt(expRaw, 0));
-    const level = Math.min(10, Math.floor(Math.sqrt(exp / 8)) + 1);
-    const curBase = (level - 1) * (level - 1) * 8;
-    const nextNeed = level >= 10 ? curBase : level * level * 8;
-    const pct = level >= 10 ? 100 : Math.min(100, Math.round(((exp - curBase) / Math.max(1, nextNeed - curBase)) * 100));
-    return { exp, level, title: PET_BOND_TITLES[level - 1] || PET_BOND_TITLES[0], nextNeed, pct };
+  function chibiClamp(value, min, max) {
+    return Math.max(min, Math.min(value, max));
   }
 
-  const PET_PERSONALITIES = {
-    gentle: {
-      label: 'Dịu dàng',
-      pet: ['Meow~ ấm quá ♥', 'Cố lên nha, mình ở đây ✦', 'Cậu làm tốt lắm đó ♥', 'Nhẹ nhàng thôi nha~ ♪', 'Thích được vuốt ve lắm ♥'],
-      tickle: ['Á nhột quá đi~ >_<', 'Hihi dừng tay nào 💦', 'Nhột nhột! Quậy quá đó~'],
-      eat: ['Ngon quá~ cảm ơn cậu! 🍰', 'Măm măm~ đầy năng lượng rồi ♥', 'Tuyệt vời luôn~ ✨'],
-      play: ['Chạy một vòng nào! 🎾', 'Vui quá đi~ ♪', 'Bắt lấy nè! ✨'],
-      burst: ['Đang vào flow cực cháy! ✨', 'Gõ mượt quá nè~ 🔥'],
-      thinking: ['✦ AI đang xử lý...', 'Chờ xíu nha~ ✦'],
-      thinkingLong: ['Tác vụ hơi dài, thư giãn vai một chút nha~', 'Sắp xong rồi đó, kiên nhẫn xíu nha ✦'],
-      completed: ['✨ Xong rồi nè! Xem thử đi~', 'AI trả lời xong rồi đó! ✦'],
-      attention: ['👀 Có mục đang chờ cậu xem kìa!', 'Ê ơi, có nút cần cậu duyệt nè 👀'],
-      sleep: ['Z z z... ngủ chút nha', 'Ngáy khò khò... 💤'],
-      wake: ['Ơi! Mình dậy rồi nè ✨', 'Chào mừng quay lại~ ♥'],
-      morning: ['Chào buổi sáng tốt lành ☀️', 'Sáng nay code thật vui nha ☀️'],
-      noon: ['Trưa rồi, nhớ ăn uống đầy đủ nha 🍱'],
-      evening: ['Buổi tối dịu dàng nhé~ ✨'],
-      lateNight: ['Khuya rồi, xong việc sớm nghỉ ngơi nha 🌙'],
-      wellness: ['Làm việc 45 phút rồi, uống nước & nghỉ mắt 20s nha~ 💧']
-    },
-    tsundere: {
-      label: 'Tsundere',
-      pet: ['H-hừm! Không phải tại tôi thích đâu nhé!', 'Vuốt nhẹ thôi... đồ ngốc! ♥', 'Đừng có làm quá lên... (thích lắm)'],
-      tickle: ['N-này! Dừng lại ngay!! >///<', 'Á!! Nhột chết mất! Đồ xấu xa 💦'],
-      eat: ['Cho ăn thì tôi nhận vậy... ngon đấy 🍰', 'Hừm, cũng tạm được... thêm miếng nữa đi!'],
-      play: ['Chơi một chút thôi đó nha! 🎾', 'Đừng tưởng tôi rảnh lắm đâu~ ✨'],
-      burst: ['Gõ gì mà nhanh thế... cũng giỏi đấy! ✦'],
-      thinking: ['Đợi chút đi, đừng hối!', 'AI đang làm việc kìa...'],
-      thinkingLong: ['Lâu ghê... cậu cứ ngồi thẳng lưng đợi đi!'],
-      completed: ['Xong rồi kìa! Mau xem đi còn gì! ✨', 'Hừm, xong rồi đó, kiểm tra kỹ vào!'],
-      attention: ['Này! Có chỗ chờ cậu bấm kìa! 👀'],
-      sleep: ['Ngủ đây... đừng có gọi đấy 💤'],
-      wake: ['Gì nữa?! Tôi có ngủ đâu!'],
-      morning: ['Dậy rồi à? Hôm nay đừng lười đấy ☀️'],
-      noon: ['Trưa rồi không ăn là xỉu bây giờ 🍱'],
-      evening: ['Tối rồi mà vẫn chăm chỉ ghê...'],
-      lateNight: ['Khuya lắm rồi! Lo đi ngủ đi đồ ngốc 🌙'],
-      wellness: ['45 phút rồi! Uống nước nghỉ mắt ngay, không phải tôi lo đâu nhé! 💧']
-    },
-    playful: {
-      label: 'Hài hước',
-      pet: ['Hehe phê quá~ 😼', 'Cho 5 sao dịch vụ gãi đầu ★', 'Code không bug = thêm snack nha!'],
-      tickle: ['Ối giời ơi nhột muốn xỉu 🤣', 'Cứu bé với!! Quậy quá trời 💦'],
-      eat: ['Ngon nhức nách! 🍰', 'Nạp đủ caffeine & bánh rồi ⚡'],
-      play: ['Parkour góc màn hình! 🎾', 'Vèo vèo vèo~ 💨'],
-      burst: ['Bàn phím sắp bốc khói rồi kìa 🔥', 'Tốc độ ánh sáng luôn! ⚡'],
-      thinking: ['AI đang gồng hết công suất... 💪', 'Đang nấu kết quả ngon lành 🍳'],
-      thinkingLong: ['Hơi lâu xíu, chắc AI đang nghĩ sâu lắm 🤔'],
-      completed: ['Ting ting! Hàng về rồi nè! ✨', 'Xong xuôi, mời sếp nghiệm thu! 🎉'],
-      attention: ['Alo sếp ơi, có mục cần duyệt kìa! 👀'],
-      sleep: ['Tạm tắt não sạc pin... 💤'],
-      wake: ['Ơ ai gọi tôi đó? Có tôi! ✨'],
-      morning: ['Chào buổi sáng! Hôm nay diệt sạch bug nha ☀️'],
-      noon: ['Đói bụng quá, đi ăn trưa thôi sếp ơi 🍱'],
-      evening: ['Chiều tối chill chill nào~ ♪'],
-      lateNight: ['Cú đêm ơi, nhớ đi ngủ giữ nhan sắc nha 🌙'],
-      wellness: ['45 phút rồi đó, vươn vai uống ngụm nước chống đau lưng đi! 💧']
-    },
-    quiet: {
-      label: 'Tối giản',
-      pet: ['♥', '✦'],
-      tickle: ['>_<'],
-      eat: ['🍰 ✓'],
-      play: ['✦'],
-      burst: ['⚡'],
-      thinking: ['✦'],
-      thinkingLong: ['...'],
-      completed: ['✓ Xong'],
-      attention: ['👀 Duyệt'],
-      sleep: ['💤'],
-      wake: ['✦'],
-      morning: ['☀️'],
-      noon: ['🍱'],
-      evening: ['✨'],
-      lateNight: ['🌙'],
-      wellness: ['💧 Nghỉ mắt 20s'],
-      teleport: ['✦ Door...'],
-      teleportArrive: ['✦']
-    },
-    magician: {
-      label: 'Ma Thuật Sư',
-      pet: [
-        'Xoa đầu lấy cảm hứng viết chương mới hả~ ✦',
-        'Đừng thúc deadline nữa mà... cho lười thêm 5 phút đi ♥',
-        'Ngài Khờ phù hộ cậu code không bug nhé ✦',
-        'Sổ Leymano ghi chép đầy đủ rồi, yên tâm nha~'
-      ],
-      tickle: [
-        'Ấy! Rơi bút lông bây giờ!! >_<',
-        'Đừng chọc nữa, Xio mà thấy lại cằn nhằn đó 💦',
-        'Á! Nữa là mình mở cổng trốn sang Backlund đấy!'
-      ],
-      eat: [
-        'Trà chiều Backlund và bánh ngọt~ tuyệt vời 🍰',
-        'Ăn no rồi... hay là dời deadline sang ngày mai nhỉ ♥',
-        'Ngon quá~ có sức viết thêm hai trang bản thảo rồi ✨'
-      ],
-      play: [
-        'Đi bộ mỏi chân lắm, dùng Blink cho nhanh nhé! ✦',
-        'Cẩn thận nhé, mình sắp mở cổng Cánh Cửa đây~ ✧',
-        'Xem màn ảo thuật của Tiểu thư Ma Thuật Sư nè ✦'
-      ],
-      burst: [
-        'Gõ nhanh như đang chạy deadline nộp biên tập vậy! 🔥',
-        'Tốc độ này xứng đáng chép vào Sổ du hành Leymano~ ✦'
-      ],
-      thinking: [
-        'Để mình lật Sổ du hành Leymano tra thử xem... ✦',
-        'Đang mở cổng qua Linh Giới tìm câu trả lời...'
-      ],
-      thinkingLong: [
-        'Hơi lâu chút, tựa ghế thư giãn như Hoàng đế Roselle dặn đi~',
-        'Linh Giới hôm nay hơi đông, chờ mình một lát nhé ✦'
-      ],
-      completed: [
-        '✦ Xong rồi nè! Nộp bản thảo đúng hạn luôn nhé~',
-        'Ghi chép xong rồi! Nhớ 300 bảng phí thuê Leymano nha~ ✧'
-      ],
-      attention: [
-        '👀 Có mục đang chờ cậu duyệt kìa, đừng trì hoãn như mình nhé!',
-        'Này, có nút cần cậu xác nhận trước khi mở cổng tiếp đó 👀'
-      ],
-      sleep: [
-        'Buồn ngủ quá... để bản thảo mai viết vậy 💤',
-        'Khò khò... đừng gọi Xio sang đây nhé 💤'
-      ],
-      wake: [
-        'Ơ... mình đâu có ngủ quên deadline đâu! ✦',
-        'Dậy rồi dậy rồi, pha tách trà nóng rồi làm tiếp nhé~'
-      ],
-      morning: [
-        'Chào buổi sáng~ giá mà hôm nay không có deadline nhỉ ☀️',
-        'Buổi sáng tốt lành! Nhớ uống trà rồi hãy mở cổng làm việc nhé ☀️'
-      ],
-      noon: [
-        'Trưa rồi, ăn ngon rồi chợp mắt một lát cho có cảm hứng nha 🍱'
-      ],
-      evening: [
-        'Hoàng hôn đẹp thật... hợp để nằm đọc tiểu thuyết ghê~ ✨'
-      ],
-      lateNight: [
-        'Khuya rồi! Đừng thức trắng đêm cày bản thảo như mình nhé 🌙'
-      ],
-      wellness: [
-        'Làm 45 phút rồi! Hoàng đế Roselle bảo phải biết hưởng thụ, uống nước nghỉ mắt đi~ 💧'
-      ],
-      teleport: [
-        'Door... Mở cổng đây! ✦',
-        'Đi bộ mệt lắm, mở cổng qua Linh Giới chút nhé~ ✧',
-        'Blink! Đường tắt Cánh Cửa tiện thật đấy ✦',
-        'Đổi chỗ ngồi cho thoáng một chút nào~ ✧'
-      ],
-      teleportArrive: [
-        'Tới nơi rồi~ đỡ phải đi bộ! ✦',
-        'Cửa đã đóng, hạ cánh an toàn~ ✧',
-        'Góc này ngắm cảnh dễ viết tiểu thuyết hơn hẳn~ ✦',
-        'Blink xong! Xio chắc không tìm ra chỗ trốn deadline này đâu~'
-      ]
-    }
-  };
+  function chibiXpNeeded(level) {
+    return 100 + (level - 1) * 50;
+  }
 
-  function pickPetLine(pc, category) {
-    const persKey = PET_PERSONALITIES[pc.personality] ? pc.personality : 'gentle';
-    const pack = PET_PERSONALITIES[persKey];
-    const customList = String(pc.customLines || '')
-      .split(/\r?\n/)
-      .map(s => s.trim())
-      .filter(Boolean);
-    let pool = pack[category];
-    if (!pool) {
-      if (category === 'teleport' || category === 'teleportArrive') {
-        pool = PET_PERSONALITIES.magician[category];
-      } else {
-        pool = pack.pet;
-      }
+  function normalizeChibiConfig(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const number = (key, fallback) => {
+      const value = source[key];
+      return (typeof value === 'number' || (typeof value === 'string' && value.trim()))
+        && Number.isFinite(Number(value)) ? Number(value) : fallback;
+    };
+    const legacy = { black_cat: 'mochi_cat', sakura_fox: 'kitsune_fox', shiba: 'koro_shiba', fors_wall: 'fors_chibi' };
+    const oldBond = !source.chibiVersion && source.xp == null
+      ? chibiClamp(Math.floor(number('bondExp', 0)), 0, Number.MAX_SAFE_INTEGER) : 0;
+    const oldLevel = Math.floor((Math.sqrt(9 + 4 * oldBond / 25) - 1) / 2);
+    const level = chibiClamp(Math.floor(number('level', oldLevel)), 1, 1000000);
+    const image = typeof source.customImage === 'string' ? source.customImage.trim() : '';
+    const customImage = isValidImageUrl(image) || image.startsWith('user-asset://') ? image : '';
+    const oldSize = number('size', DEFAULT_PET_CONFIG.size);
+    const savedType = typeof source.type === 'string' ? source.type : '';
+    const type = Object.hasOwn(CHIBI_ROSTER, savedType) ? savedType :
+      Object.hasOwn(legacy, savedType) ? legacy[savedType] : DEFAULT_PET_CONFIG.type;
+    const accessory = typeof source.accessory === 'string' && Object.hasOwn(CHIBI_ACCESSORIES, source.accessory);
+    return {
+      ...DEFAULT_PET_CONFIG,
+      enabled: source.enabled !== false && source.enabled !== 'false',
+      type,
+      size: !source.chibiVersion && oldSize > 140 ? DEFAULT_PET_CONFIG.size : chibiClamp(Math.round(oldSize), 56, 140),
+      mode: source.mode === 'roam' || source.mode === 'corner' ? source.mode :
+        source.roam === false || source.roam === 'false' ? 'corner' : 'roam',
+      name: (typeof source.name === 'string' ? source.name.trim().slice(0, 28) : '') || DEFAULT_PET_CONFIG.name,
+      customImage,
+      accessory: accessory ? source.accessory : 'auto',
+      level,
+      xp: chibiClamp(Math.floor(number('xp', oldBond - 25 * (oldLevel - 1) * (oldLevel + 2))), 0, chibiXpNeeded(level) - 1),
+      hunger: chibiClamp(number('hunger', 100), 0, 100),
+      happiness: chibiClamp(number('happiness', 100), 0, 100),
+      energy: chibiClamp(number('energy', 100), 0, 100),
+      snacks: chibiClamp(Math.floor(number('snacks', 5)), 0, Number.MAX_SAFE_INTEGER),
+      statsAt: Math.max(0, number('statsAt', 0)),
+      lastChatRewardAt: Math.max(0, number('lastChatRewardAt', 0)),
+      lastTaskRewardAt: Math.max(0, number('lastTaskRewardAt', 0))
+    };
+  }
+
+  function chibiAccessory(config) {
+    if (config.accessory !== 'auto') {
+      const [, level, icon] = CHIBI_ACCESSORIES[config.accessory];
+      return config.level >= level ? icon : '';
     }
-    if ((category === 'pet' || category === 'play') && customList.length > 0 && Math.random() < 0.68) {
-      pool = customList;
+    if (config.level >= 3) {
+      return Object.values(CHIBI_ACCESSORIES).findLast(([, level, icon]) => icon && level <= config.level)[2];
     }
-    const line = pool[Math.floor(Math.random() * pool.length)] || '♥';
-    const name = String(pc.name || '').trim();
-    if (name && persKey !== 'quiet' && (category === 'morning' || category === 'completed' || category === 'wellness')) {
-      return `${name}: ${line}`;
+    return '';
+  }
+
+  function chibiAccessoryLabel(key) {
+    const [label, level, icon] = CHIBI_ACCESSORIES[key];
+    return [icon, label, level > 1 ? `· Lv.${level}` : ''].filter(Boolean).join(' ');
+  }
+
+  function chibiStatBars(config) {
+    return CHIBI_STATS.map(([key, label, color]) =>
+      `<div class="agy-chibi-stat"><span>${label}</span><progress aria-label="${label}" data-stat="${key}" max="100" value="${config[key]}" style="--stat-color:${color}"></progress><output data-stat-value="${key}">${Math.round(config[key])}</output></div>`).join('');
+  }
+
+  function chibiFace() {
+    return `
+      <g class="agy-chibi-eyes">
+        <ellipse cx="40" cy="48" rx="4.6" ry="6.2"/><ellipse cx="66" cy="48" rx="4.6" ry="6.2"/>
+        <g fill="#fffdf5"><circle cx="41.5" cy="46" r="1.65"/><circle cx="67.5" cy="46" r="1.65"/><circle cx="38.7" cy="50.8" r=".75"/><circle cx="64.7" cy="50.8" r=".75"/></g>
+      </g>
+      <path class="agy-chibi-closed" d="M35 49q5 4 10 0m16 0q5 4 10 0" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path class="agy-chibi-smile-eyes" d="M35 48q5-6 10 0m16 0q5-6 10 0" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path class="agy-chibi-focus" d="M36 39l7 2m19 0l7-2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <ellipse class="agy-chibi-surprise" cx="54" cy="58" rx="3.7" ry="4.1"/>
+      <path class="agy-chibi-mouth" d="M48 55q3 4 6 0 3 4 6 0" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      <path class="agy-chibi-walk-smile" d="M49 55q5 7 11-1" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path class="agy-chibi-grin" d="M47 55q7 4 14 0-2 12-7 10-5 1-7-10Z"/>
+      <path class="agy-chibi-tongue" d="M51 63q3-4 7-1c0 9-6 10-7 1Z" fill="#f68ba4" stroke="currentColor" stroke-width="1.15"/>
+      <g class="agy-chibi-blush" fill="#fa9ab0"><ellipse cx="32" cy="55" rx="5.5" ry="2.9"/><ellipse cx="74" cy="55" rx="5.5" ry="2.9"/></g>`;
+  }
+
+  function chibiAnimal(type, prefix) {
+    const cat = type === 'mochi_cat';
+    const fox = type === 'kitsune_fox';
+    const fur = cat ? '#fff4e3' : fox ? '#ff9d54' : '#efb067';
+    const shade = cat ? '#eacdbf' : fox ? '#ce5a3f' : '#b47847';
+    const line = cat ? '#714b45' : fox ? '#783f37' : '#674735';
+    const tail = cat ? `
+      <path d="M31 75C12 77 10 61 18 56c5-4 9 1 5 6-4 6 3 8 10 5Z" fill="#ab715b" stroke="${line}" stroke-width="1.8"/>
+      <path d="M14 64q2 0 8 3l2 4-5 2q-5-3-5-9Z" fill="#593f45"/>` : fox ? Array.from({ length: 9 }, (_, index) => {
+      const angle = -50 + index * 12;
+      return `<g transform="rotate(${angle} 33 74)"><path d="M35 76C18 73 3 64 13 49c2 4 9 4 14 10 4 6 2 10 10 13Z" fill="${index % 2 ? '#ef7948' : '#ffa76c'}" stroke="${line}" stroke-width="1.2"/><path d="M13 50c1 3 6 4 9 6l-4 1 3 3-5 1 2 4q-7-5-5-15Z" fill="#fff2d9"/></g>`;
+    }).join('') : `
+      <path d="M34 74C14 78 10 66 15 58q3-6 12-4c10 3 9 15 0 15-4 0-6-3-4-6 2 3 6 0 4-3-4-4-10 3-5 7 3 3 8 0 12 0Z" fill="#f4bf80" stroke="${line}" stroke-width="1.8"/>`;
+    const leftEar = cat ? 'M28 36Q23 24 26 14c10 0 20 12 24 17Z' : 'M27 38Q19 27 22 12c9 2 21 13 26 20Z';
+    const rightEar = cat ? 'M64 29q9-15 20-15 4 14-3 25Z' : 'M62 31Q75 14 84 12q5 15-3 26Z';
+    const markings = cat ? `
+      <path d="M27 29q9-5 19-3 2 16-9 20-6 4-15 0 0-10 5-17Z" fill="#e98950"/>
+      <path d="M67 27q13 1 20 13l2 8q-11 7-18-1-6-6-4-20Z" fill="#69525c"/>
+      <path d="M48 29q-3 7 2 9m3-9q-3 5 0 7" fill="none" stroke="#d5a38f" stroke-width="1.5"/>
+      <path d="M28 56l-10-1m10 4-8 3m59-6 9-1m-9 4 7 3" fill="none" stroke="${line}" opacity=".62" stroke-width="1.4"/>` : fox ? `
+      <path d="M23 44q7 4 14 2c8-1 8 7 16 7 9 0 12-9 21-7q8 1 13-4l1 15-8 8q-22 9-48 1l-12-7Z" fill="#fff3de"/>
+      <path d="M38 36l4 5 4-5m16 0 4 5 4-5" fill="none" stroke="#ce6549" stroke-width="1.65"/>` : `
+      <path d="M23 48c8 0 12 4 20 1 6-2 7 3 11 3s7-5 13-3c7 3 14-3 19-2l1 12-9 7q-24 8-48-1l-9-8Z" fill="#fff3e1"/>
+      <ellipse cx="39" cy="39" rx="4.3" ry="2.1" fill="#fff1d9"/><ellipse cx="67" cy="39" rx="4.3" ry="2.1" fill="#fff1d9"/>`;
+    const head = fox ? 'M21 47Q22 26 53 26c22 0 33 8 35 20l4 7-6 2 3 5-8 2 1 4q-27 15-57 0l1-4-8-2 3-5-5-2Z' :
+      'M21 49Q21 26 53 26q33 0 35 23c3 13-8 23-34 23Q19 72 21 49Z';
+    return `<svg class="agy-chibi-vector" viewBox="0 0 100 94" aria-hidden="true" style="color:${line}" fill="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="${prefix}-fur" x2=".4" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="${fur}"/><stop offset="1" stop-color="${shade}"/></linearGradient>
+        <clipPath id="${prefix}-head"><path d="${head}"/></clipPath>
+      </defs>
+      <g class="agy-chibi-tail">${tail}</g>
+      <path d="M32 73q3-14 21-14c14 0 22 8 22 19 0 10-10 12-23 12-15 0-23-5-20-17Z" fill="url(#${prefix}-fur)" stroke="${line}" stroke-width="2"/>
+      <ellipse cx="56" cy="77" rx="12" ry="10" fill="#fff2dc" opacity=".9"/>
+      <g class="agy-chibi-paw agy-chibi-paw-near"><ellipse cx="38" cy="85" rx="8.3" ry="4.9" fill="#fff1dd" stroke="${line}" stroke-width="1.7"/><path d="M36 86v2m4-2v2" stroke="${line}" opacity=".45"/></g>
+      <g class="agy-chibi-paw agy-chibi-paw-far"><ellipse cx="66" cy="85" rx="8.5" ry="4.9" fill="#fff1dd" stroke="${line}" stroke-width="1.7"/><path d="M64 86v2m4-2v2" stroke="${line}" opacity=".45"/></g>
+      <g class="agy-chibi-head">
+        <g class="agy-chibi-ear agy-chibi-ear-near"><path d="${leftEar}" fill="${cat ? '#ef995d' : fur}" stroke="${line}" stroke-width="2"/><path d="M28 20q9 5 13 12l-10 4q-4-9-3-16Z" fill="#f7a8aa"/></g>
+        <g class="agy-chibi-ear agy-chibi-ear-far"><path d="${rightEar}" fill="${cat ? '#745964' : fur}" stroke="${line}" stroke-width="2"/><path d="M80 20q-8 5-13 13l11 3q4-8 2-16Z" fill="#f7a8aa"/></g>
+        <path d="${head}" fill="${fur}"/>
+        <g clip-path="url(#${prefix}-head)">${markings}<path d="M24 62q18 14 43 3 9-4 19-3v14H21Z" fill="${shade}" opacity=".19"/></g>
+        <path d="${head}" fill="none" stroke="${line}" stroke-width="2.15"/>
+        <path d="M51 51q3-2 6 0 0 3-3 4-3-1-3-4Z" fill="${cat ? '#bc7377' : line}"/>
+        ${chibiFace()}
+      </g>
+    </svg>`;
+  }
+
+  function chibiSlime(prefix) {
+    return `<svg class="agy-chibi-vector" viewBox="0 0 100 94" aria-hidden="true" style="color:#235e65" fill="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <radialGradient id="${prefix}-gel" cx=".34" cy=".28" r=".76">
+          <stop stop-color="#e0fff0" stop-opacity=".95"/><stop offset=".54" stop-color="#9ee7d8" stop-opacity=".94"/><stop offset="1" stop-color="#57bfae" stop-opacity=".92"/>
+        </radialGradient>
+      </defs>
+      <path d="M15 74c0-9 7-13 12-20 5-7 8-25 27-25 19 0 22 17 25 25 3 8 11 14 10 22-2 11-20 15-37 15S15 87 15 74Z" fill="url(#${prefix}-gel)" stroke="#30867e" stroke-width="2.3"/>
+      <path d="M22 76q13 12 36 8 15-2 24-9c-1 10-17 13-31 13-14 0-26-3-29-12Z" fill="#2ca893" opacity=".36"/>
+      <path d="M31 50q5-13 16-14m3-1 4-.3" stroke="#fff" stroke-opacity=".78" stroke-width="3" fill="none"/>
+      <g fill="#e5fff4" opacity=".85"><circle cx="34" cy="66" r="2.1"/><circle cx="71" cy="74" r="2.6"/><path d="M70 34l1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7-3.7-1.5 3.7-1.5Z"/></g>
+      <g transform="translate(4 15) scale(.93)">${chibiFace()}</g>
+    </svg>`;
+  }
+
+  function chibiArtwork(type, image, preview = false) {
+    const prefix = `agy-chibi-${preview ? 'preview' : 'stage'}-${type}`;
+    if (type === 'fors_chibi' && PET_ASSETS.fors_idle) {
+      const poses = preview ? ['idle'] : ['idle', 'cast', 'sleep'];
+      return poses.map(pose => `<img class="agy-chibi-image agy-chibi-fors-${pose}" src="${escapeHtml(toFastAssetUrl(PET_ASSETS['fors_' + pose] || PET_ASSETS.fors_idle))}" alt="" draggable="false">`).join('');
     }
-    return line;
+    if (type === 'custom' || type === 'fors_chibi') {
+      if (image) return `<img class="agy-chibi-image agy-chibi-custom" src="${escapeHtml(image)}" alt="" draggable="false">`;
+      if (!preview) return chibiAnimal('mochi_cat', prefix);
+      return `<svg class="agy-chibi-vector agy-chibi-placeholder" viewBox="0 0 100 94" aria-hidden="true"><rect x="23" y="20" width="54" height="54" rx="14" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m29 65 17-16 10 9 9-8 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="61" cy="38" r="5" fill="currentColor"/></svg>`;
+    }
+    return type === 'mizu_slime' ? chibiSlime(prefix) : chibiAnimal(type, prefix);
   }
 
   const PET_CATALOG = {
-    fors_wall: {
-      label: 'Fors Wall Chibi',
-      isForsChibi: true,
-      canTeleport: true,
-      lines: ['Door... Mở cổng đây! ✦', 'Cho lười thêm 5 phút đi~ ♥', 'Ngài Khờ phù hộ cậu ✦'],
-      svg: PIXEL_FORS_SVG
-    },
-    black_cat: {
-      label: 'Mèo Đen',
-      lines: ['Meow~ ♥', 'Ngoan nào~ ✦', 'Code mượt quá!', 'Nghỉ mắt xíu nha ♥', 'Purr purr~ ♪'],
-      svg: `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-        <g class="agy-pet-tail" style="transform-origin: 58px 58px;">
-          <path d="M56 58 Q74 52 70 36 Q68 28 62 32" fill="none" stroke="#1b1526" stroke-width="6.5" stroke-linecap="round"/>
-          <path d="M56 58 Q74 52 70 36 Q68 28 62 32" fill="none" stroke="#342848" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
-        </g>
-        <ellipse cx="40" cy="70" rx="18" ry="4" fill="rgba(0,0,0,0.28)"/>
-        <g class="agy-pet-body-grp" style="transform-origin: 40px 66px;">
-          <ellipse cx="40" cy="54" rx="18" ry="15" fill="#1b1526" stroke="#3c2f54" stroke-width="1.4"/>
-          <ellipse cx="32" cy="66" rx="5.5" ry="3.5" fill="#1b1526" stroke="#3c2f54" stroke-width="1" class="agy-pet-paw-l"/>
-          <ellipse cx="48" cy="66" rx="5.5" ry="3.5" fill="#1b1526" stroke="#3c2f54" stroke-width="1" class="agy-pet-paw-r"/>
-          <path d="M26 30 L21 13 L35 23 Z" fill="#1b1526" stroke="#3c2f54" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M25.5 26 L23.5 17.5 L31.5 23 Z" fill="#f4a8c0" opacity="0.72"/>
-          <path d="M54 30 L59 13 L45 23 Z" fill="#1b1526" stroke="#3c2f54" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M54.5 26 L56.5 17.5 L48.5 23 Z" fill="#f4a8c0" opacity="0.72"/>
-          <ellipse cx="40" cy="34" rx="19" ry="15.5" fill="#1b1526" stroke="#3c2f54" stroke-width="1.4"/>
-          <g class="agy-pet-eyes-open">
-            <ellipse cx="32.5" cy="34" rx="4.2" ry="4.8" fill="#fbbf24"/>
-            <ellipse cx="47.5" cy="34" rx="4.2" ry="4.8" fill="#fbbf24"/>
-            <g class="agy-pet-pupils">
-              <ellipse cx="32.8" cy="34.2" rx="2.1" ry="3.4" fill="#0f0b16"/>
-              <ellipse cx="47.8" cy="34.2" rx="2.1" ry="3.4" fill="#0f0b16"/>
-              <circle cx="31.2" cy="32.2" r="1.4" fill="#ffffff"/>
-              <circle cx="46.2" cy="32.2" r="1.4" fill="#ffffff"/>
-            </g>
-          </g>
-          <g class="agy-pet-eyes-sleep">
-            <path d="M28.5 34.5 Q32.5 38 36.5 34.5" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
-            <path d="M43.5 34.5 Q47.5 38 51.5 34.5" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
-          </g>
-          <ellipse cx="26.5" cy="38.5" rx="3" ry="1.6" fill="#f48fb1" opacity="0.45"/>
-          <ellipse cx="53.5" cy="38.5" rx="3" ry="1.6" fill="#f48fb1" opacity="0.45"/>
-          <polygon points="38.2,37.8 41.8,37.8 40,39.8" fill="#f4a8c0"/>
-          <path d="M36.5 41.2 Q38.5 43.2 40 40.8 Q41.5 43.2 43.5 41.2" fill="none" stroke="#f8d4e0" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M22 36 L14 34.5 M22 39 L14.5 40.5 M58 36 L66 34.5 M58 39 L65.5 40.5" stroke="#6d5c8a" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
-          <path d="M30 47 Q40 50.5 50 47" fill="none" stroke="#f6ad55" stroke-width="2.4" stroke-linecap="round"/>
-          <circle cx="40" cy="50" r="2.6" fill="#fbbf24" stroke="#b45309" stroke-width="0.8"/>
-        </g>
-      </svg>`
-    },
-    shiba: {
-      label: 'Cún Shiba',
-      lines: ['Gâu gâu~ ♥', 'Đi dạo thôi! ✦', 'Tập trung nào!', 'Giỏi lắm nè ♥', 'Wof wof~ ♪'],
-      svg: `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-        <g class="agy-pet-tail" style="transform-origin: 57px 54px;">
-          <path d="M56 54 Q70 46 66 36 Q61 31 58 38" fill="none" stroke="#e89b49" stroke-width="7" stroke-linecap="round"/>
-          <path d="M62 36 Q64 34 61 37" fill="none" stroke="#fff4e0" stroke-width="3" stroke-linecap="round"/>
-        </g>
-        <ellipse cx="40" cy="70" rx="18" ry="4" fill="rgba(0,0,0,0.25)"/>
-        <g class="agy-pet-body-grp" style="transform-origin: 40px 66px;">
-          <ellipse cx="40" cy="55" rx="18" ry="14" fill="#e89b49" stroke="#b86b24" stroke-width="1.3"/>
-          <ellipse cx="40" cy="58" rx="11" ry="10" fill="#fff4e0"/>
-          <ellipse cx="32" cy="66" rx="5.2" ry="3.5" fill="#fff4e0" stroke="#b86b24" stroke-width="1" class="agy-pet-paw-l"/>
-          <ellipse cx="48" cy="66" rx="5.2" ry="3.5" fill="#fff4e0" stroke="#b86b24" stroke-width="1" class="agy-pet-paw-r"/>
-          <path d="M25 29 L21 14 L34 22 Z" fill="#e89b49" stroke="#b86b24" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M25.5 25.5 L23.5 18 L31 22.5 Z" fill="#ffd7b5"/>
-          <path d="M55 29 L59 14 L46 22 Z" fill="#e89b49" stroke="#b86b24" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M54.5 25.5 L56.5 18 L49 22.5 Z" fill="#ffd7b5"/>
-          <ellipse cx="40" cy="34" rx="19.5" ry="15.5" fill="#e89b49" stroke="#b86b24" stroke-width="1.3"/>
-          <path d="M22 36 Q28 31 35 36 Q40 31 45 36 Q52 31 58 36 Q56 49 40 49.5 Q24 49 22 36 Z" fill="#fff4e0"/>
-          <ellipse cx="34" cy="27.5" rx="2.4" ry="1.5" fill="#fff4e0"/>
-          <ellipse cx="46" cy="27.5" rx="2.4" ry="1.5" fill="#fff4e0"/>
-          <g class="agy-pet-eyes-open">
-            <g class="agy-pet-pupils">
-              <circle cx="32.5" cy="33.5" r="3.1" fill="#1f1712"/>
-              <circle cx="47.5" cy="33.5" r="3.1" fill="#1f1712"/>
-              <circle cx="31.5" cy="32.3" r="1.1" fill="#ffffff"/>
-              <circle cx="46.5" cy="32.3" r="1.1" fill="#ffffff"/>
-            </g>
-          </g>
-          <g class="agy-pet-eyes-sleep">
-            <path d="M29 34 Q32.5 37 36 34" fill="none" stroke="#1f1712" stroke-width="2" stroke-linecap="round"/>
-            <path d="M44 34 Q47.5 37 51 34" fill="none" stroke="#1f1712" stroke-width="2" stroke-linecap="round"/>
-          </g>
-          <ellipse cx="26.5" cy="38" rx="3" ry="1.7" fill="#fb7185" opacity="0.45"/>
-          <ellipse cx="53.5" cy="38" rx="3" ry="1.7" fill="#fb7185" opacity="0.45"/>
-          <ellipse cx="40" cy="37.5" rx="2.8" ry="2" fill="#231914"/>
-          <path d="M36.5 40.5 Q38.5 42.8 40 40.2 Q41.5 42.8 43.5 40.5" fill="none" stroke="#231914" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M28 47 Q40 51 52 47 L40 54 Z" fill="#ef4444"/>
-        </g>
-      </svg>`
-    },
-    sakura_fox: {
-      label: 'Cáo Sakura',
-      lines: ['Kon kon~ ♥', 'Hoa anh đào rơi kìa 🌸', 'Nhẹ nhàng thôi nha~', 'Hôm nay thật dịu ♥', 'Lấp lánh quá ✦'],
-      svg: `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-        <g class="agy-pet-tail" style="transform-origin: 56px 56px;">
-          <path d="M55 57 Q75 50 71 33 Q67 24 58 31 Q54 40 56 54 Z" fill="#f8f4ff" stroke="#d8b4fe" stroke-width="1.3"/>
-          <path d="M67 28 Q72 31 70 38 Q65 34 62 30 Z" fill="#f48fb1"/>
-        </g>
-        <ellipse cx="40" cy="70" rx="18" ry="4" fill="rgba(0,0,0,0.25)"/>
-        <g class="agy-pet-body-grp" style="transform-origin: 40px 66px;">
-          <ellipse cx="40" cy="55" rx="17" ry="14" fill="#f8f4ff" stroke="#d8b4fe" stroke-width="1.3"/>
-          <ellipse cx="32.5" cy="66" rx="5" ry="3.3" fill="#f48fb1" stroke="#d8b4fe" stroke-width="1" class="agy-pet-paw-l"/>
-          <ellipse cx="47.5" cy="66" rx="5" ry="3.3" fill="#f48fb1" stroke="#d8b4fe" stroke-width="1" class="agy-pet-paw-r"/>
-          <path d="M24 30 L18 11 L35 22 Z" fill="#f8f4ff" stroke="#d8b4fe" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M23 23 L18 11 L28 18 Z" fill="#f48fb1"/>
-          <path d="M56 30 L62 11 L45 22 Z" fill="#f8f4ff" stroke="#d8b4fe" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M57 23 L62 11 L52 18 Z" fill="#f48fb1"/>
-          <ellipse cx="40" cy="34" rx="19" ry="15" fill="#f8f4ff" stroke="#d8b4fe" stroke-width="1.3"/>
-          <g class="agy-pet-eyes-open">
-            <g class="agy-pet-pupils">
-              <ellipse cx="32.5" cy="34" rx="3.4" ry="4" fill="#6366f1"/>
-              <ellipse cx="47.5" cy="34" rx="3.4" ry="4" fill="#6366f1"/>
-              <circle cx="31.5" cy="32.5" r="1.3" fill="#ffffff"/>
-              <circle cx="46.5" cy="32.5" r="1.3" fill="#ffffff"/>
-            </g>
-          </g>
-          <g class="agy-pet-eyes-sleep">
-            <path d="M29 34.5 Q32.5 37.5 36 34.5" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
-            <path d="M44 34.5 Q47.5 37.5 51 34.5" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
-          </g>
-          <ellipse cx="26.5" cy="38.5" rx="3.2" ry="1.7" fill="#f48fb1" opacity="0.55"/>
-          <ellipse cx="53.5" cy="38.5" rx="3.2" ry="1.7" fill="#f48fb1" opacity="0.55"/>
-          <polygon points="38.5,37.8 41.5,37.8 40,39.6" fill="#ec4899"/>
-          <path d="M36.8 41 Q38.5 42.8 40 40.5 Q41.5 42.8 43.2 41" fill="none" stroke="#7c3aed" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M30 47 Q40 50.5 50 47" fill="none" stroke="#a5b4fc" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="40" cy="49.5" r="2.6" fill="#f48fb1"/>
-        </g>
-      </svg>`
-    },
     pixel_fors: {
       label: 'Fors Pixel',
       isPixel: true,
@@ -1412,7 +1270,7 @@
     const customComposer = readJsonStorage(STORAGE_CUSTOM_COMPOSER, init.customComposer || {});
     const customPalette = readJsonStorage(STORAGE_CUSTOM_PALETTE, init.customPalette || {});
     const rawPet = readJsonStorage(STORAGE_PET_CONFIG, init.petConfig || {});
-    const petConfig = { ...DEFAULT_PET_CONFIG, ...(rawPet && typeof rawPet === 'object' ? rawPet : {}) };
+    const petConfig = normalizeChibiConfig(rawPet);
     const rawRoofPet = readJsonStorage(STORAGE_ROOF_PET, init.roofPetConfig || {});
     const roofPetConfig = { ...DEFAULT_ROOF_PET_CONFIG, ...(rawRoofPet && typeof rawRoofPet === 'object' ? rawRoofPet : {}) };
     return {
@@ -1532,12 +1390,12 @@
     const reader = new FileReader();
     reader.onload = () => {
       const rawUrl = String(reader.result || '');
-      if (file.type === 'image/gif' || file.type === 'image/svg+xml' || (file.type === 'image/webp' && rawUrl.length < 700000)) {
-        callback(rawUrl);
-        return;
-      }
       const img = new Image();
       img.onload = () => {
+        if (file.type === 'image/gif' || file.type === 'image/svg+xml' || (file.type === 'image/webp' && rawUrl.length < 700000)) {
+          callback(rawUrl);
+          return;
+        }
         try {
           const maxDim = 512;
           const natW = img.naturalWidth || 256;
@@ -1562,9 +1420,10 @@
           callback(rawUrl);
         }
       };
-      img.onerror = () => callback(rawUrl);
+      img.onerror = () => callback('');
       img.src = rawUrl;
     };
+    reader.onerror = () => callback('');
     reader.readAsDataURL(file);
   }
 
@@ -1951,6 +1810,7 @@
 
   function applyTheme(overrides = {}) {
     const st = { ...getState(), ...overrides };
+    if (overrides.petConfig !== undefined) st.petConfig = normalizeChibiConfig(overrides.petConfig);
     try {
       localStorage.setItem(STORAGE_THEME, st.themeName);
       localStorage.setItem(STORAGE_BUBBLE, st.bubbleName);
@@ -1991,7 +1851,7 @@
         localStorage.setItem(STORAGE_CUSTOM_PRESETS, JSON.stringify(overrides.customPresets || {}));
       }
       if (overrides.petConfig !== undefined) {
-        localStorage.setItem(STORAGE_PET_CONFIG, JSON.stringify(overrides.petConfig || DEFAULT_PET_CONFIG));
+        localStorage.setItem(STORAGE_PET_CONFIG, JSON.stringify(st.petConfig));
       }
       if (overrides.roofPetConfig !== undefined) {
         localStorage.setItem(STORAGE_ROOF_PET, JSON.stringify(overrides.roofPetConfig || DEFAULT_ROOF_PET_CONFIG));
@@ -2003,8 +1863,8 @@
     scheduleSaveThemeConfig(st, !isDebouncedOnly);
 
     if (overrideKeys.length > 0 && overrideKeys.every(k => k === 'petConfig' || k === 'roofPetConfig') && document.getElementById('antigravity-custom-theme-active')) {
-      syncChatPet(st);
-      syncRoofPet(st);
+      if (overrides.petConfig !== undefined) syncChibiPet(st);
+      if (overrides.roofPetConfig !== undefined) syncRoofPet(st);
       return;
     }
 
@@ -2979,7 +2839,7 @@
         color: ${mainTheme.primary} !important;
       }
 
-      /* Interactive Bottom-Right Chat Pet (GPU transform/opacity only, 60fps safe) */
+      /* Chibi Virtual Pet and shared Pixel Pet animations */
       @keyframes agyPetBob {
         0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
         50% { transform: translate3d(0, -3px, 0) scaleY(1.02); }
@@ -3008,11 +2868,6 @@
         60% { transform: translate3d(-3px, -4px, 0) rotate(-7deg); }
         80% { transform: translate3d(3px, -3px, 0) rotate(6deg); }
       }
-      @keyframes agyPetEat {
-        0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-        35% { transform: translate3d(0, 2px, 0) scale(1.07, 0.92); }
-        70% { transform: translate3d(0, -3px, 0) scale(0.96, 1.05); }
-      }
       @keyframes agyPxShow0 { 0%, 24.99% { opacity: 1; } 25%, 100% { opacity: 0; } }
       @keyframes agyPxShow1 { 0%, 24.99% { opacity: 0; } 25%, 49.99% { opacity: 1; } 50%, 100% { opacity: 0; } }
       @keyframes agyPxShow2 { 0%, 49.99% { opacity: 0; } 50%, 74.99% { opacity: 1; } 75%, 100% { opacity: 0; } }
@@ -3022,15 +2877,6 @@
       @keyframes agySpriteStrip {
         from { transform: translate3d(0, 0, 0); }
         to { transform: translate3d(-100%, 0, 0); }
-      }
-      @keyframes agyPetFloatUp {
-        0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.75); }
-        25% { opacity: 1; }
-        100% { opacity: 0; transform: translate3d(0, -24px, 0) scale(1.1); }
-      }
-      @keyframes agyForsFloat {
-        0%, 100% { transform: translate3d(0, -2px, 0) scale(1); }
-        50% { transform: translate3d(0, -7px, 0) scale(1.03); }
       }
       @keyframes agyForsStepIn {
         0% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1); }
@@ -3062,50 +2908,6 @@
       @keyframes agyDoorStarTwinkle {
         0%, 100% { opacity: 0.72; }
         50% { opacity: 1; }
-      }
-      .agy-pet-fors-wrap {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-      }
-      .agy-pet-fors-wrap .agy-fors-pose {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
-        transition: opacity 0.16s ease;
-      }
-      .agy-pet-fors-wrap .agy-fors-idle { opacity: 1; }
-      #agy-chat-pet-sprite[data-pet-state="thinking"] .agy-fors-idle,
-      #agy-chat-pet-sprite[data-pet-state="alert"] .agy-fors-idle,
-      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] .agy-fors-idle,
-      #agy-chat-pet-sprite[data-pet-state="teleport-out"] .agy-fors-idle,
-      #agy-chat-pet-sprite[data-pet-state="teleport-in"] .agy-fors-idle { opacity: 0; }
-      #agy-chat-pet-sprite[data-pet-state="thinking"] .agy-fors-cast,
-      #agy-chat-pet-sprite[data-pet-state="alert"] .agy-fors-cast,
-      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] .agy-fors-cast,
-      #agy-chat-pet-sprite[data-pet-state="teleport-out"] .agy-fors-cast,
-      #agy-chat-pet-sprite[data-pet-state="teleport-in"] .agy-fors-cast { opacity: 1; }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-fors-idle { opacity: 0; }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-fors-sleep { opacity: 1; }
-      #agy-chat-pet-sprite[data-pet-state="teleport-cast"] {
-        animation: agyForsFloat 0.65s ease-in-out infinite;
-        filter: drop-shadow(0 0 8px rgba(230, 185, 122, 0.58));
-      }
-      #agy-chat-pet-sprite[data-pet-state="teleport-out"] {
-        animation: agyForsStepIn 0.36s ease-in forwards;
-        filter: drop-shadow(0 0 10px rgba(126, 184, 214, 0.72));
-      }
-      #agy-chat-pet-sprite[data-pet-state="teleport-hidden"] {
-        animation: none !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-      }
-      #agy-chat-pet-sprite[data-pet-state="teleport-in"] {
-        animation: agyForsStepOut 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        filter: drop-shadow(0 0 9px rgba(230, 185, 122, 0.62));
       }
       #agy-roof-pet-sprite[data-pet-state="teleport-out"] {
         animation: agyForsStepIn 0.28s ease-in forwards;
@@ -3142,146 +2944,169 @@
       .agy-door-portal.agy-roof-door-portal {
         z-index: 9996;
       }
-      #agy-chat-pet-root {
-        position: fixed;
-        right: 22px;
-        bottom: 18px;
-        z-index: 9998;
-        pointer-events: none;
-        contain: layout style;
-        user-select: none;
-        -webkit-user-select: none;
+      #agy-chibi-stage {
+        position: fixed; inset: 0; z-index: 9995; overflow: hidden;
+        pointer-events: none; contain: layout style; isolation: isolate;
+        user-select: none; font: 12px/1.35 system-ui, sans-serif;
+        --chibi-accent: ${mainTheme.primary};
+        --chibi-text: ${isLight ? '#241e32' : '#fff5fb'};
+        --chibi-muted: ${isLight ? '#52455d' : '#cfc2d9'};
+        --chibi-glass: ${isLight ? 'rgba(255,250,252,.92)' : 'rgba(29,23,43,.92)'};
+        --chibi-control: ${isLight ? 'rgba(79,45,91,.06)' : 'rgba(255,240,255,.08)'};
+        --chibi-border: ${isLight ? 'rgba(70,38,82,.18)' : 'rgba(240,215,255,.22)'};
+        color: var(--chibi-text);
       }
-      #agy-chat-pet-mover {
-        position: relative;
-        transition: transform 2.4s ease-in-out;
-        will-change: transform;
-        pointer-events: none;
+      #agy-chibi-stage [hidden] { display: none !important; }
+      .agy-chibi-mover, .agy-chibi-toy, .agy-chibi-card, .agy-chibi-speech, .agy-chibi-shadow {
+        position: absolute; inset: 0 auto auto 0;
       }
-      #agy-chat-pet-mover.agy-pet-dragging {
-        transition: none !important;
+      .agy-chibi-mover, .agy-chibi-shadow, .agy-chibi-toy { will-change: transform; }
+      .agy-chibi-mover { width: var(--chibi-size); height: var(--chibi-size); }
+      .agy-chibi-shadow {
+        width: var(--chibi-size); height: 7px; border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(45,27,52,.38), transparent 68%);
       }
-      #agy-chat-pet-sprite {
-        position: relative;
-        pointer-events: auto;
-        cursor: grab;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        transform-origin: bottom center;
-        animation: agyPetBob 2.6s ease-in-out infinite;
+      .agy-chibi-pet {
+        display: block; position: relative; width: 100%; height: 100%; padding: 0;
+        border: 0; background: none; border-radius: 35%; touch-action: none;
+        pointer-events: auto; cursor: grab; color: inherit;
       }
-      #agy-chat-pet-sprite:active { cursor: grabbing; }
-      #agy-chat-pet-sprite .agy-pet-face-wrap {
-        width: 100%;
-        height: 100%;
-        transition: transform 0.18s ease;
+      [data-state="drag"] .agy-chibi-pet { cursor: grabbing; }
+      .agy-chibi-pet:focus-visible, .agy-chibi-card button:focus-visible, .agy-chibi-toy:focus-visible {
+        outline: 2px solid var(--chibi-accent); outline-offset: 2px;
       }
-      #agy-chat-pet-sprite[data-facing="left"] .agy-pet-face-wrap {
-        transform: scaleX(-1);
+      .agy-chibi-facing, .agy-chibi-body, .agy-chibi-art {
+        position: absolute; inset: 0; pointer-events: none;
       }
-      #agy-chat-pet-sprite .agy-pet-tail {
-        animation: agyPetTail 1.9s ease-in-out infinite;
+      .agy-chibi-facing { transform: scaleX(var(--chibi-dir, 1)); transform-origin: 50% 85%; }
+      .agy-chibi-body { transform-origin: 50% 94%; animation: agyChibiBreathe 2.9s ease-in-out infinite; }
+      .agy-chibi-art { display: block; }
+      .agy-chibi-vector, .agy-chibi-image { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .agy-chibi-image { object-fit: contain; object-position: bottom center; }
+      .agy-chibi-placeholder { color: currentColor; opacity: .65; }
+      .agy-chibi-fors-idle, .agy-chibi-fors-cast, .agy-chibi-fors-sleep { transition: opacity .2s ease; }
+      .agy-chibi-fors-cast, .agy-chibi-fors-sleep,
+      :is([data-state="work"], [data-state="happy"], [data-state="run"]) .agy-chibi-fors-idle,
+      [data-state="sleep"] .agy-chibi-fors-idle { opacity: 0; }
+      :is([data-state="work"], [data-state="happy"], [data-state="run"]) .agy-chibi-fors-cast,
+      [data-state="sleep"] .agy-chibi-fors-sleep { opacity: 1; }
+      .agy-chibi-mover .agy-chibi-tail { transform-origin: 33px 74px; animation: agyChibiTail 1.85s ease-in-out infinite alternate; }
+      .agy-chibi-mover .agy-chibi-ear-near { transform-origin: 36px 34px; animation: agyChibiEar 4.3s ease-in-out infinite; }
+      .agy-chibi-mover .agy-chibi-ear-far { transform-origin: 73px 34px; animation: agyChibiEar 4.3s 1.2s ease-in-out infinite reverse; }
+      .agy-chibi-mover .agy-chibi-eyes { transform-origin: 52px 48px; animation: agyChibiBlink 5.3s ease-in-out infinite; }
+      :is(.agy-chibi-closed,.agy-chibi-smile-eyes,.agy-chibi-focus,.agy-chibi-grin,.agy-chibi-surprise,.agy-chibi-tongue,.agy-chibi-walk-smile) { display: none; }
+      :is([data-state="sleep"], [data-state="eat"]) .agy-chibi-closed,
+      [data-state="happy"] .agy-chibi-smile-eyes,
+      [data-state="work"] .agy-chibi-focus,
+      [data-state="drag"] .agy-chibi-surprise,
+      [data-state="walk"] .agy-chibi-walk-smile,
+      :is([data-state="run"], [data-state="happy"], [data-state="eat"]) .agy-chibi-grin,
+      [data-type="koro_shiba"]:is([data-state="run"], [data-state="happy"]) .agy-chibi-tongue { display: inline; }
+      :is([data-state="sleep"], [data-state="happy"], [data-state="eat"]) .agy-chibi-eyes,
+      :is([data-state="walk"], [data-state="run"], [data-state="happy"], [data-state="eat"], [data-state="drag"]) .agy-chibi-mouth { display: none; }
+      [data-state="drag"] .agy-chibi-eyes { animation: none; transform: scale(1.1, 1.25); }
+      :is([data-state="walk"], [data-state="run"]) .agy-chibi-body { animation: agyChibiTrot var(--chibi-step, .48s) ease-in-out infinite; }
+      [data-state="run"] { --chibi-step: .28s; }
+      [data-type="koro_shiba"][data-state="walk"] { --chibi-step: .37s; }
+      [data-type="kitsune_fox"]:is([data-state="walk"], [data-state="run"]) .agy-chibi-body,
+      [data-type="mizu_slime"]:is([data-state="walk"], [data-state="run"]) .agy-chibi-body {
+        animation-name: agyChibiHop;
       }
-      #agy-chat-pet-sprite .agy-pet-eyes-sleep { display: none; }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] {
-        animation: agyPetSleep 3.2s ease-in-out infinite;
+      [data-type="kitsune_fox"] .agy-chibi-tail { animation-duration: 1.25s; }
+      :is([data-state="walk"], [data-state="run"]) .agy-chibi-paw {
+        transform-origin: 50px 82px; animation: agyChibiPaw var(--chibi-step, .48s) ease-in-out infinite;
       }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-pet-eyes-open { display: none; }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-pet-eyes-sleep { display: inline; }
-      #agy-chat-pet-sprite[data-pet-state="sleep"] .agy-pet-tail { animation-duration: 4.5s; }
-      #agy-chat-pet-sprite[data-pet-state="walk"] {
-        animation: agyPetWalk 0.42s ease-in-out infinite;
+      :is([data-state="walk"], [data-state="run"]) .agy-chibi-paw-far { animation-direction: reverse; }
+      [data-state="sit"] .agy-chibi-body { animation: agyChibiSettle 2.6s ease-in-out infinite; }
+      [data-state="sleep"] .agy-chibi-body { animation: agyChibiSleep 3.3s ease-in-out infinite; }
+      [data-state="sleep"][data-type="fors_chibi"] .agy-chibi-body { animation-name: agyChibiBreathe; }
+      [data-state="sleep"] .agy-chibi-tail { animation-duration: 5s; }
+      [data-state="work"] .agy-chibi-body { animation: agyChibiFocus 1.55s ease-in-out infinite; }
+      [data-state="happy"] .agy-chibi-body { animation: agyChibiHop .47s ease-in-out 3; }
+      [data-state="eat"] .agy-chibi-body { animation: agyChibiNibble .34s ease-in-out 4; }
+      [data-state="drag"] .agy-chibi-body { transform-origin: 50% 26%; animation: agyChibiDangle .82s ease-in-out infinite; }
+      .agy-chibi-accessory { position: absolute; inset: 4% 0 auto 0; text-align: center; font-size: calc(var(--chibi-size) * .24); line-height: 1; }
+      .agy-chibi-accessory[data-item="ribbon"] { transform: translate(23%, 23%) rotate(13deg); }
+      .agy-chibi-accessory[data-item="glasses"] { top: 39%; font-size: calc(var(--chibi-size) * .35); }
+      [data-type="mizu_slime"] .agy-chibi-accessory { top: 18%; }
+      [data-type="mizu_slime"] .agy-chibi-accessory[data-item="glasses"] { top: 49%; }
+      .agy-chibi-aura, .agy-chibi-particle { position: absolute; inset: 10% auto auto 65%; pointer-events: none; }
+      .agy-chibi-aura { display: none; font-size: 15px; font-weight: 700; white-space: nowrap; color: #e7b7ff; text-shadow: 0 1px 3px #3d284e; }
+      [data-state="sleep"] .agy-chibi-zzz, [data-state="work"] .agy-chibi-focus-stars { display: block; animation: agyChibiFloat 2s ease-out infinite; }
+      .agy-chibi-focus-stars { color: #ffd889; }
+      .agy-chibi-particle { inset: 27% auto auto 46%; font-size: 15px; color: var(--particle-color); animation: agyChibiFloat .95s var(--delay, 0s) ease-out both; }
+      .agy-chibi-toy {
+        width: 28px; height: 28px; border: 0; padding: 0; border-radius: 50%;
+        background: transparent; font-size: 23px; line-height: 1; pointer-events: auto; cursor: pointer;
       }
-      #agy-chat-pet-sprite[data-pet-state="typing"] {
-        animation: agyPetBob 0.55s ease-in-out infinite;
+      .agy-chibi-speech, .agy-chibi-card {
+        box-sizing: border-box; border: 1px solid var(--chibi-border);
+        background: var(--chibi-glass); color: var(--chibi-text);
+        box-shadow: 0 8px 24px rgba(31,19,46,.2);
       }
-      #agy-chat-pet-sprite[data-pet-state="thinking"] {
-        animation: agyPetBounce 0.8s ease-in-out infinite;
+      .agy-chibi-speech {
+        width: max-content; max-width: min(190px, calc(100vw - 16px)); padding: 5px 10px;
+        z-index: 2; border-radius: 12px; opacity: 0; text-align: center; transition: opacity .24s ease;
       }
-      #agy-chat-pet-sprite[data-pet-state="happy"] {
-        animation: agyPetBounce 0.48s ease-in-out 2;
+      .agy-chibi-speech[data-show="true"] { opacity: 1; }
+      .agy-chibi-card {
+        z-index: 1; width: min(288px, calc(100vw - 16px)); max-height: calc(100vh - 12px);
+        overflow: auto; overscroll-behavior: contain; pointer-events: auto; padding: 12px;
+        border-radius: 16px; backdrop-filter: blur(12px);
       }
-      #agy-chat-pet-sprite[data-pet-state="tickle"] {
-        animation: agyPetTickle 0.46s ease-in-out 2;
+      .agy-chibi-card header, .agy-chibi-card .agy-chibi-xp-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .agy-chibi-card header strong { font-size: 15px; overflow-wrap: anywhere; }
+      .agy-chibi-card header span { color: var(--chibi-accent); font-weight: 750; white-space: nowrap; }
+      .agy-chibi-xp-label { color: var(--chibi-muted); font-size: 11px; margin: 4px 0; }
+      .agy-chibi-stat { display: grid; grid-template-columns: 68px minmax(24px,1fr) 27px; gap: 6px; align-items: center; margin-top: 4px; }
+      .agy-chibi-stat output { text-align: right; font-variant-numeric: tabular-nums; }
+      .agy-chibi-stat progress, .agy-chibi-xp {
+        width: 100%; height: 5px; display: block; appearance: none; border: 0; border-radius: 6px; overflow: hidden;
+        background: color-mix(in srgb, currentColor 15%, transparent);
       }
-      #agy-chat-pet-sprite[data-pet-state="eat"] {
-        animation: agyPetEat 0.44s ease-in-out 3;
+      :is(.agy-chibi-stat progress,.agy-chibi-xp)::-webkit-progress-bar { background: transparent; }
+      :is(.agy-chibi-stat progress,.agy-chibi-xp)::-webkit-progress-value { background: var(--stat-color, var(--chibi-accent)); border-radius: 6px; }
+      .agy-chibi-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 5px; margin: 10px 0; }
+      .agy-chibi-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+      .agy-chibi-card button {
+        font: inherit; padding: 5px 6px; color: inherit; cursor: pointer; border-radius: 7px;
+        background: var(--chibi-control); border: 1px solid var(--chibi-border);
       }
-      #agy-chat-pet-sprite[data-pet-state="alert"] {
-        animation: agyPetBounce 0.55s ease-in-out 3;
+      .agy-chibi-card button:disabled { opacity: .5; cursor: default; }
+      .agy-chibi-card button:not(:disabled):hover, .agy-chibi-card [aria-pressed="true"] { border-color: var(--chibi-accent); }
+      .agy-chibi-card .agy-chibi-pills button { border-radius: 20px; font-size: 10px; padding: 3px 6px; }
+      .agy-chibi-preview { width: 56px; height: 56px; display: block; position: relative; pointer-events: none; }
+      #agy-chibi-stage[data-paused="true"] * { animation-play-state: paused !important; }
+      @keyframes agyChibiBreathe { 0%,100% { transform: scale(1,.99); } 50% { transform: translate3d(0,-2%,0) scale(1.01,1.02); } }
+      @keyframes agyChibiTrot {
+        0%,100% { transform: translate3d(0,0,0) rotate(-4deg) scale(1.02,.98); }
+        25% { transform: translate3d(0,-5%,0) rotate(-1deg); }
+        50% { transform: translate3d(0,0,0) rotate(3deg) scale(1.02,.98); }
+        75% { transform: translate3d(0,-5%,0) rotate(0); }
       }
-      #agy-chat-pet-sprite .agy-pet-pupils {
-        transition: transform 0.14s ease-out;
+      @keyframes agyChibiHop {
+        0%,100% { transform: scale(1.1,.86); }
+        27% { transform: translate3d(0,-9%,0) rotate(-3deg) scale(.92,1.12); }
+        53% { transform: translate3d(0,-14%,0) rotate(3deg) scale(.98,1.04); }
+        79% { transform: translate3d(0,-3%,0) scale(1.04,.98); }
       }
-      #agy-chat-pet-menu {
-        position: absolute;
-        bottom: calc(100% + 8px);
-        right: 0;
-        display: none;
-        flex-direction: column;
-        gap: 6px;
-        padding: 8px 10px;
-        border-radius: 12px;
-        background: ${modalBg};
-        border: 1px solid ${mainTheme.borderColor};
-        color: ${isLight ? '#0f172a' : '#f8fafc'};
-        font-family: system-ui, -apple-system, sans-serif;
-        font-size: 11.5px;
-        white-space: nowrap;
-        pointer-events: auto;
-        z-index: 10;
+      @keyframes agyChibiPaw { 0%,100% { transform: translate3d(-2px,0,0) rotate(-9deg); } 50% { transform: translate3d(3px,-3px,0) rotate(9deg); } }
+      @keyframes agyChibiTail { from { transform: rotate(-10deg); } to { transform: rotate(11deg); } }
+      @keyframes agyChibiEar { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(8deg); } 96% { transform: rotate(-5deg); } }
+      @keyframes agyChibiBlink { 0%,89%,96%,100% { transform: scaleY(1); } 92%,93% { transform: scaleY(.12); } }
+      @keyframes agyChibiSettle { 0%,100% { transform: scale(1.03,.92); } 50% { transform: scale(1.04,.95); } }
+      @keyframes agyChibiSleep { 0%,100% { transform: rotate(-7deg) scale(1.07,.77); } 50% { transform: rotate(-7deg) scale(1.08,.82); } }
+      @keyframes agyChibiFocus { 0%,100% { transform: rotate(3deg); } 50% { transform: translate3d(0,-3%,0) rotate(0); } }
+      @keyframes agyChibiNibble { 0%,100% { transform: rotate(4deg); } 50% { transform: rotate(9deg) scale(1.05,.92); } }
+      @keyframes agyChibiDangle { 0%,100% { transform: rotate(-8deg) scale(.95,1.04); } 50% { transform: rotate(8deg) scale(.95,1.04); } }
+      @keyframes agyChibiFloat {
+        0% { opacity: 0; transform: translate3d(0,3px,0) scale(.65); }
+        24% { opacity: 1; }
+        100% { opacity: 0; transform: translate3d(var(--drift, 12px),-33px,0) scale(1.15); }
       }
-      #agy-chat-pet-menu.agy-pet-menu-open {
-        display: flex;
-      }
-      #agy-chat-pet-menu .agy-pet-menu-row {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-      }
-      #agy-chat-pet-menu button {
-        padding: 4px 8px;
-        border-radius: 7px;
-        border: 1px solid ${mainTheme.borderColor};
-        background: ${btnBg};
-        color: ${isLight ? '#0f172a' : '#f8fafc'};
-        font-size: 11.5px;
-        cursor: pointer;
-      }
-      #agy-chat-pet-menu button:hover {
-        border-color: ${mainTheme.primary};
-      }
-      #agy-chat-pet-bubble {
-        position: absolute;
-        bottom: calc(100% + 4px);
-        right: 0;
-        white-space: nowrap;
-        padding: 4px 9px;
-        border-radius: 10px;
-        font-size: 11.5px;
-        font-weight: 500;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: ${modalBg};
-        color: ${isLight ? '#0f172a' : '#f8fafc'};
-        border: 1px solid ${mainTheme.borderColor};
-        pointer-events: none;
-        opacity: 0;
-        transform: translate3d(0, 4px, 0);
-        transition: opacity 0.2s ease, transform 0.2s ease;
-      }
-      #agy-chat-pet-bubble.agy-pet-bubble-show {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-      }
-      .agy-pet-particle {
-        position: absolute;
-        bottom: 85%;
-        left: 50%;
-        font-size: 13px;
-        color: ${mainTheme.primary};
-        pointer-events: none;
-        animation: agyPetFloatUp 1.15s ease-out forwards;
+      @media (prefers-reduced-motion: reduce) {
+        .agy-chibi-body, .agy-chibi-mover :is(.agy-chibi-tail,.agy-chibi-ear,.agy-chibi-paw,.agy-chibi-eyes,.agy-chibi-aura) { animation: none !important; }
+        .agy-chibi-particle { animation-duration: .18s; }
       }
       .agy-pet-custom-img {
         width: 100%;
@@ -3296,7 +3121,6 @@
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
-      #agy-chat-pet-root,
       #agy-roof-pet-root {
         --agy-pet-accent: ${mainTheme.primary};
       }
@@ -3343,23 +3167,23 @@
       #agy-roof-pet-sprite[data-pet-state="sleep"] {
         animation: agyPetSleep 3.2s ease-in-out infinite;
       }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite) .agy-px-svg g { opacity: 0; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite) .agy-px-svg .agy-px-f0 { opacity: 1; animation: agyPxIdle0 1.8s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite) .agy-px-svg .agy-px-f1 { animation: agyPxIdle1 1.8s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="walk"] .agy-px-svg .agy-px-f0 { animation: agyPxShow0 0.56s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="walk"] .agy-px-svg .agy-px-f1 { animation: agyPxShow1 0.56s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="walk"] .agy-px-svg .agy-px-f2 { animation: agyPxShow2 0.56s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="walk"] .agy-px-svg .agy-px-f3 { animation: agyPxShow3 0.56s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="thinking"] .agy-px-svg .agy-px-f0,
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="happy"] .agy-px-svg .agy-px-f0 { animation: agyPxShow0 0.44s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="thinking"] .agy-px-svg .agy-px-f1,
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="happy"] .agy-px-svg .agy-px-f1 { animation: agyPxShow1 0.44s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="thinking"] .agy-px-svg .agy-px-f2,
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="happy"] .agy-px-svg .agy-px-f2 { animation: agyPxShow2 0.44s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="thinking"] .agy-px-svg .agy-px-f3,
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="happy"] .agy-px-svg .agy-px-f3 { animation: agyPxShow3 0.44s steps(1, end) infinite; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="sleep"] .agy-px-svg g { opacity: 0 !important; animation: none !important; }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="sleep"] .agy-px-svg .agy-px-sleep { opacity: 1 !important; }
+      #agy-roof-pet-sprite .agy-px-svg g { opacity: 0; }
+      #agy-roof-pet-sprite .agy-px-svg .agy-px-f0 { opacity: 1; animation: agyPxIdle0 1.8s steps(1, end) infinite; }
+      #agy-roof-pet-sprite .agy-px-svg .agy-px-f1 { animation: agyPxIdle1 1.8s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="walk"] .agy-px-svg .agy-px-f0 { animation: agyPxShow0 0.56s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="walk"] .agy-px-svg .agy-px-f1 { animation: agyPxShow1 0.56s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="walk"] .agy-px-svg .agy-px-f2 { animation: agyPxShow2 0.56s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="walk"] .agy-px-svg .agy-px-f3 { animation: agyPxShow3 0.56s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="thinking"] .agy-px-svg .agy-px-f0,
+      #agy-roof-pet-sprite[data-pet-state="happy"] .agy-px-svg .agy-px-f0 { animation: agyPxShow0 0.44s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="thinking"] .agy-px-svg .agy-px-f1,
+      #agy-roof-pet-sprite[data-pet-state="happy"] .agy-px-svg .agy-px-f1 { animation: agyPxShow1 0.44s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="thinking"] .agy-px-svg .agy-px-f2,
+      #agy-roof-pet-sprite[data-pet-state="happy"] .agy-px-svg .agy-px-f2 { animation: agyPxShow2 0.44s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="thinking"] .agy-px-svg .agy-px-f3,
+      #agy-roof-pet-sprite[data-pet-state="happy"] .agy-px-svg .agy-px-f3 { animation: agyPxShow3 0.44s steps(1, end) infinite; }
+      #agy-roof-pet-sprite[data-pet-state="sleep"] .agy-px-svg g { opacity: 0 !important; animation: none !important; }
+      #agy-roof-pet-sprite[data-pet-state="sleep"] .agy-px-svg .agy-px-sleep { opacity: 1 !important; }
       .agy-pet-sheet-viewport {
         width: 100%;
         height: 100%;
@@ -3374,14 +3198,14 @@
         pointer-events: none;
         animation: agySpriteStrip var(--agy-sheet-dur, 0.72s) steps(var(--agy-sheet-frames, 4), end) infinite;
       }
-      :is(#agy-chat-pet-sprite, #agy-roof-pet-sprite)[data-pet-state="sleep"] .agy-pet-sheet-strip {
+      #agy-roof-pet-sprite[data-pet-state="sleep"] .agy-pet-sheet-strip {
         animation-play-state: paused;
       }
     `.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 
     syncTitleBarOverlay(st);
     scheduleTitleBarSync(st);
-    syncChatPet(st);
+    syncChibiPet(st);
     syncRoofPet(st);
   }
 
@@ -3680,7 +3504,7 @@
     }, 2400);
   }
 
-  function destroyChatPet() {
+  function destroyLegacyChatPet() {
     if (window.__AGY_PET_INTERVAL__) {
       clearInterval(window.__AGY_PET_INTERVAL__);
       window.__AGY_PET_INTERVAL__ = 0;
@@ -3710,612 +3534,802 @@
     if (existing) existing.remove();
   }
 
-  function syncChatPet(stOverride) {
+  function saveChibiConfig(config, immediate = false) {
+    const next = normalizeChibiConfig(config);
+    const state = { ...getState(), petConfig: next };
+    try { localStorage.setItem(STORAGE_PET_CONFIG, JSON.stringify(next)); } catch (e) {}
+    scheduleSaveThemeConfig(state, immediate);
+    syncChibiPet(state);
+    const studioStats = document.getElementById('agy-chibi-studio-stats');
+    if (studioStats) {
+      updateChibiStats(studioStats, next);
+      const selector = studioStats.closest('.agy-chibi-studio').querySelector('#agy-pet-accessory');
+      for (const option of selector.options) option.disabled = next.level < CHIBI_ACCESSORIES[option.value][1];
+      selector.value = next.accessory;
+    }
+  }
+
+  function updateChibiStats(panel, config) {
+    const xp = panel.querySelector('.agy-chibi-xp');
+    const xpMax = chibiXpNeeded(config.level);
+    xp.max = xpMax;
+    xp.value = config.xp;
+    panel.querySelector('[data-xp-label]').textContent = `${config.xp} / ${xpMax} XP`;
+    panel.querySelector('[data-level]').textContent = `Lv.${config.level}`;
+    for (const [key] of CHIBI_STATS) {
+      panel.querySelector(`[data-stat="${key}"]`).value = config[key];
+      panel.querySelector(`[data-stat-value="${key}"]`).textContent = Math.round(config[key]);
+    }
+  }
+
+  function destroyChibiPet() {
+    if (window.__AGY_CHIBI_PET__) {
+      window.__AGY_CHIBI_PET__.destroy();
+      window.__AGY_CHIBI_PET__ = null;
+    }
+  }
+
+  function syncChibiPet(state) {
     if (!document.body) return;
-    const st = stOverride || getState();
-    const pc = st.petConfig || DEFAULT_PET_CONFIG;
-    if (!pc.enabled) {
-      destroyChatPet();
+    const config = state.petConfig;
+    if (!config.enabled) {
+      destroyChibiPet();
       return;
     }
-    const petType = PET_CATALOG[pc.type] ? pc.type : 'black_cat';
-    const petSize = Math.min(200, Math.max(44, parseFiniteInt(pc.size, 68)));
-    const customImgUrl = petType === 'custom' ? resolveAssetRef(pc.customImage || '') : '';
-    const renderKey = `${petType}|${petSize}|${Boolean(pc.roam)}|${Boolean(pc.speech)}|${Boolean(pc.eyeTrack)}|${Boolean(pc.wellnessReminder)}|${pc.personality || 'gentle'}|${pc.name || ''}|${pc.customLines || ''}|${customImgUrl}|${pc.posRight}|${pc.posBottom}`;
-    let root = document.getElementById('agy-chat-pet-root');
-    if (root && root.dataset.renderKey === renderKey) return;
+    if (window.__AGY_CHIBI_PET__) window.__AGY_CHIBI_PET__.configure(config);
+    else window.__AGY_CHIBI_PET__ = createChibiPet(config);
+  }
 
-    destroyChatPet();
-    root = document.createElement('div');
-    root.id = 'agy-chat-pet-root';
-    root.dataset.renderKey = renderKey;
-    const initRight = Number.isFinite(Number(pc.posRight)) && pc.posRight !== null ? Number(pc.posRight) : 22;
-    const initBottom = Number.isFinite(Number(pc.posBottom)) && pc.posBottom !== null ? Number(pc.posBottom) : 18;
-    root.style.right = `${Math.max(6, Math.min(window.innerWidth - petSize - 6, initRight))}px`;
-    root.style.bottom = `${Math.max(6, Math.min(window.innerHeight - petSize - 6, initBottom))}px`;
-
-    const petMeta = PET_CATALOG[petType] || PET_CATALOG.black_cat;
-    const canTeleport = Boolean(petMeta.canTeleport);
-    let bodyMarkup;
-    if (petType === 'custom' && customImgUrl) {
-      bodyMarkup = `<img class="agy-pet-custom-img" src="${escapeHtml(customImgUrl)}" alt="Chat Pet" draggable="false" />`;
-    } else if (petMeta.isForsChibi && PET_ASSETS && PET_ASSETS.fors_idle) {
-      const uIdle = toFastAssetUrl(PET_ASSETS.fors_idle);
-      const uCast = toFastAssetUrl(PET_ASSETS.fors_cast || PET_ASSETS.fors_idle);
-      const uSleep = toFastAssetUrl(PET_ASSETS.fors_sleep || PET_ASSETS.fors_idle);
-      bodyMarkup = `<div class="agy-pet-fors-wrap">
-        <img class="agy-pet-custom-img agy-fors-pose agy-fors-idle" src="${escapeHtml(uIdle)}" alt="Fors Wall Chibi" draggable="false" />
-        <img class="agy-pet-custom-img agy-fors-pose agy-fors-cast" src="${escapeHtml(uCast)}" alt="Fors Wall Door Opening" draggable="false" />
-        <img class="agy-pet-custom-img agy-fors-pose agy-fors-sleep" src="${escapeHtml(uSleep)}" alt="Fors Wall Sleeping" draggable="false" />
-      </div>`;
-    } else {
-      bodyMarkup = petMeta.svg || PET_CATALOG.black_cat.svg;
-    }
-
-    const initBond = getPetBondInfo(pc.bondExp);
-    const displayName = escapeHtml(String(pc.name || '').trim() || petMeta.label);
-
-    root.innerHTML = `
-      <div id="agy-chat-pet-mover">
-        <div id="agy-chat-pet-menu">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;">
-            <span>${displayName}</span>
-            <span id="agy-pet-menu-lvl" style="font-size:10.5px;opacity:0.85;">Lv.${initBond.level} • ${escapeHtml(initBond.title)}</span>
-          </div>
-          <div class="agy-pet-menu-row">
-            ${canTeleport ? '<button type="button" data-pet-act="teleport">🚪 Mở cổng</button>' : ''}
-            <button type="button" data-pet-act="feed">🍰 Cho ăn</button>
-            <button type="button" data-pet-act="play">🎾 Chơi</button>
-            <button type="button" data-pet-act="sleep">💤 Ngủ/Thức</button>
-            <button type="button" data-pet-act="settings">⚙️</button>
-          </div>
-        </div>
-        <div id="agy-chat-pet-bubble"></div>
-        <div id="agy-chat-pet-sprite" data-pet-state="idle" data-facing="right" title="${canTeleport ? 'Fors Wall • Click: vuốt ve • Double-click: mở cổng / menu • Kéo: di chuyển' : 'Click: vuốt ve • Click nhanh: chọc ghẹo • Double-click: menu • Kéo: di chuyển'}" style="width: ${petSize}px; height: ${petSize}px;">
-          <div class="agy-pet-face-wrap">${bodyMarkup}</div>
-        </div>
+  function createChibiPet(initialConfig) {
+    const STAGE_GAP = 8;
+    const NAP_DELAY = 120000;
+    const HOUR = 3600000;
+    const REWARD_COOLDOWN = 30000;
+    const composerSelector = '.surface-composer';
+    const sendSelector = 'button:is([data-testid="send-button"],[data-testid="send-message-button"],[data-testid="composer-send-button"],[aria-label^="Send" i],[title="Send" i],[data-tooltip-content="Send" i], [type="submit"])';
+    const stopSelector = '.surface-composer button:is([data-testid="stop-button"],[data-testid="stop-generating-button"],[data-testid="composer-stop-button"],[aria-label^="Stop" i],[title^="Stop" i],[aria-label="Cancel response" i])';
+    const energyRates = { idle: 12, sit: 18, sleep: 46, walk: -7, run: -24, work: 7 };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const passive = { ...options, passive: true };
+    const stage = document.createElement('div');
+    stage.id = 'agy-chibi-stage';
+    stage.innerHTML = `
+      <span class="agy-chibi-shadow"></span>
+      <div class="agy-chibi-mover" data-state="idle">
+        <button type="button" class="agy-chibi-pet" aria-haspopup="dialog" aria-expanded="false" aria-controls="agy-chibi-care">
+          <span class="agy-chibi-facing"><span class="agy-chibi-body"><span class="agy-chibi-art"></span><span class="agy-chibi-accessory" aria-hidden="true"></span></span></span>
+          <span class="agy-chibi-aura agy-chibi-zzz" aria-hidden="true">Zzz</span><span class="agy-chibi-aura agy-chibi-focus-stars" aria-hidden="true">✦ · ✧</span>
+        </button>
       </div>
-    `;
-    document.body.appendChild(root);
+      <button type="button" class="agy-chibi-toy" hidden></button>
+      <div class="agy-chibi-speech" role="status"></div>
+      <section id="agy-chibi-care" class="agy-chibi-card" role="dialog" aria-label="Chăm sóc Chibi" hidden>
+        <header><strong data-name></strong><span data-level></span></header>
+        <div class="agy-chibi-xp-label"><span data-mood></span><span data-xp-label></span></div>
+        <progress class="agy-chibi-xp" aria-label="Kinh nghiệm"></progress>
+        ${chibiStatBars(initialConfig)}
+        <div class="agy-chibi-actions">
+          <button type="button" data-action="feed">Cho ăn 🍙</button>
+          <button type="button" data-action="ball">Ném bóng 🎾</button>
+          <button type="button" data-action="pat">Vuốt ve 💕</button>
+          <button type="button" data-action="sleep">Ngủ 💤</button>
+        </div>
+        <div class="agy-chibi-pills" role="group" aria-label="Phụ kiện">${Object.keys(CHIBI_ACCESSORIES).map(key =>
+          `<button type="button" data-accessory="${key}">${chibiAccessoryLabel(key)}</button>`).join('')}</div>
+      </section>`;
+    document.body.appendChild(stage);
+    const mover = stage.querySelector('.agy-chibi-mover');
+    const shadow = stage.querySelector('.agy-chibi-shadow');
+    const sprite = stage.querySelector('.agy-chibi-pet');
+    const art = stage.querySelector('.agy-chibi-art');
+    const accessory = stage.querySelector('.agy-chibi-accessory');
+    const toyButton = stage.querySelector('.agy-chibi-toy');
+    const speech = stage.querySelector('.agy-chibi-speech');
+    const card = stage.querySelector('.agy-chibi-card');
+    const feedButton = card.querySelector('[data-action="feed"]');
+    const ballButton = card.querySelector('[data-action="ball"]');
+    const sleepButton = card.querySelector('[data-action="sleep"]');
+    const moodLabel = card.querySelector('[data-mood]');
+    const accessoryButtons = card.querySelectorAll('[data-accessory]');
 
-    const mover = root.querySelector('#agy-chat-pet-mover');
-    const sprite = root.querySelector('#agy-chat-pet-sprite');
-    const bubble = root.querySelector('#agy-chat-pet-bubble');
-    const menu = root.querySelector('#agy-chat-pet-menu');
-    const menuLvl = root.querySelector('#agy-pet-menu-lvl');
-    const pupils = root.querySelector('.agy-pet-pupils');
-    const ac = new AbortController();
-    window.__AGY_PET_AC__ = ac;
-
-    let lastActivity = Date.now();
-    let roamX = 0;
+    let config = initialConfig;
+    let now = Date.now();
+    let lastActivity = now;
+    let energyAt = now;
+    let energyDelta = config.statsAt ? Math.max(0, now - config.statsAt) * 30 / HOUR : 0;
+    let lastSave = now;
+    let hiddenAt = 0;
+    let heartbeat = 0;
+    let frameId = 0;
+    let frameTime = 0;
     let state = 'idle';
+    let resting = 'idle';
+    let nextRoam = now + 2600;
+    let temporary = null;
     let manualSleep = false;
-    let isDragging = false;
-    let dragMoved = false;
-    let startX = 0, startY = 0, origRight = initRight, origBottom = initBottom;
-    let recentClicks = [];
-    let recentKeys = [];
-    let lastBurstMs = 0;
-    let lastPointerMs = 0;
-    let lastScrollMs = 0;
-    let streamStartMs = 0;
-    let longStreamNotified = false;
-    let lastAlertSig = '';
-    let activeWorkSec = 0;
-    let curBondExp = parseFiniteInt(pc.bondExp, 0);
-    let walkEndTimer = 0;
-    let isTeleporting = false;
-    let lastTeleportMs = Date.now() - 12000;
+    let streaming = false;
+    let streamEndedAt = 0;
+    let pendingSend = null;
+    let geometry = null;
+    let observedComposer = null;
+    let observedHole = null;
+    let spriteX = null;
+    let lift = 0;
+    let dropSpeed = 0;
+    let direction = -1;
+    let destination = null;
+    let toy = null;
+    let press = null;
+    let dragged = false;
+    let speechUntil = 0;
+    let nextSpeech = 0;
+    let pendingSpeech = '';
+    let speechWidth = 0;
+    let speechHeight = 0;
+    let cardWidth = 0;
+    let cardHeight = 0;
+    let artworkType;
+    let artworkUrl;
 
-    function syncOverlayAlign() {
-      const r = sprite.getBoundingClientRect();
-      const alignLeft = (r.left + r.width / 2) < window.innerWidth * 0.45;
-      if (bubble) {
-        bubble.style.left = alignLeft ? '0px' : 'auto';
-        bubble.style.right = alignLeft ? 'auto' : '0px';
-      }
-      if (menu) {
-        menu.style.left = alignLeft ? '0px' : 'auto';
-        menu.style.right = alignLeft ? 'auto' : '0px';
-      }
-    }
-    syncOverlayAlign();
-
-    function scheduleTp(fn, ms) {
-      window.__AGY_PET_TP_TIMERS__ = window.__AGY_PET_TP_TIMERS__ || [];
-      const id = setTimeout(fn, ms);
-      window.__AGY_PET_TP_TIMERS__.push(id);
-      return id;
+    function collectEnergy(time) {
+      energyDelta += Math.max(0, time - energyAt) * (energyRates[state] ?? 0) / HOUR;
+      energyAt = time;
     }
 
-    function pickTeleportTarget() {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const shell = document.querySelector('.agy-shell');
-      const sidebarW = shell ? Math.max(0, parseFloat(shell.style.getPropertyValue('--agy-sidebar-w')) || 0) : 0;
-      const hdrH = shell ? Math.max(54, parseFloat(shell.style.getPropertyValue('--agy-hdr-h')) || 56) : 56;
-      const hasHole = document.body.getAttribute('data-has-browser-hole') === 'true';
-      let maxRightEdge = vw - 18;
-      if (hasHole) {
-        const holeEl = window.__AGY_HOLE_EL__ || document.querySelector('[data-browser-hole]');
-        if (holeEl) {
-          const hr = holeEl.getBoundingClientRect();
-          if (hr.left > sidebarW + petSize + 60) {
-            maxRightEdge = Math.min(maxRightEdge, Math.round(hr.left - 18));
+    function withVitals(time) {
+      collectEnergy(time);
+      const hours = config.statsAt ? Math.max(0, time - config.statsAt) / HOUR : 0;
+      const stats = {
+        ...config,
+        hunger: Math.max(15, config.hunger - 2 * hours),
+        happiness: Math.max(20, config.happiness - 1.5 * hours),
+        energy: chibiClamp(config.energy + energyDelta, 0, 100),
+        statsAt: time
+      };
+      energyDelta = 0;
+      return stats;
+    }
+
+    function checkpoint(immediate = false) {
+      const time = Date.now();
+      lastSave = time;
+      saveChibiConfig(withVitals(time), immediate);
+    }
+
+    function setState(value, time = Date.now()) {
+      if (state === value) return;
+      collectEnergy(time);
+      state = value;
+      mover.dataset.state = state;
+      moodLabel.textContent = CHIBI_MOODS[state];
+      sleepButton.textContent = state === 'sleep' ? 'Dậy ☀️' : 'Ngủ 💤';
+    }
+
+    function chooseState(time = Date.now()) {
+      if (press?.moving || lift > 0) setState('drag', time);
+      else if (toy) setState(toy.kind === 'ball' ? 'run' : 'walk', time);
+      else if (temporary && time < temporary.until) setState(temporary.state, time);
+      else if (manualSleep) setState('sleep', time);
+      else if (streaming) setState('work', time);
+      else if (time - lastActivity >= NAP_DELAY) setState('sleep', time);
+      else if (destination !== null) setState('walk', time);
+      else setState(resting, time);
+    }
+
+    function updateCard() {
+      card.querySelector('[data-name]').textContent = config.name;
+      updateChibiStats(card, config);
+      moodLabel.textContent = CHIBI_MOODS[state];
+      feedButton.textContent = `Cho ăn 🍙 (x${config.snacks})`;
+      feedButton.disabled = config.snacks === 0 || Boolean(toy);
+      ballButton.disabled = Boolean(toy);
+      for (const button of accessoryButtons) {
+        const key = button.dataset.accessory;
+        button.disabled = config.level < CHIBI_ACCESSORIES[key][1];
+        button.setAttribute('aria-pressed', String(config.accessory === key));
+      }
+    }
+
+    function positionOverlays() {
+      if (!geometry) return;
+      const center = spriteX + config.size / 2;
+      const top = geometry.floor - config.size - lift;
+      let cardTop = 0;
+      if (!card.hidden) {
+        const left = chibiClamp(center - cardWidth / 2, geometry.left, geometry.right - cardWidth);
+        let y = top - cardHeight - 12;
+        if (left < geometry.composerRight && left + cardWidth > geometry.composerLeft &&
+            y < geometry.composerBottom && y + cardHeight > geometry.composerTop) {
+          y = geometry.composerTop - cardHeight - 4;
+        }
+        cardTop = Math.max(6, y);
+        card.style.transform = `translate3d(${Math.round(left)}px,${Math.round(cardTop)}px,0)`;
+      }
+      if (speechUntil) {
+        const left = chibiClamp(center - speechWidth / 2, geometry.left, geometry.right - speechWidth);
+        const aboveCard = cardTop - speechHeight - 6;
+        const y = aboveCard >= 5 ? aboveCard : Math.max(5, top - speechHeight - 5);
+        speech.style.transform = `translate3d(${Math.round(left)}px,${Math.round(y)}px,0)`;
+      }
+    }
+
+    function paint() {
+      if (!geometry || stage.hidden) return;
+      const top = geometry.floor - config.size - lift;
+      mover.style.transform = `translate3d(${spriteX.toFixed(2)}px,${top.toFixed(2)}px,0)`;
+      shadow.style.transform = `translate3d(${spriteX.toFixed(2)}px,${geometry.floor - 5}px,0) scaleX(${Math.max(.44, 1 - lift / 160)})`;
+      if (toy) {
+        const x = toy.x - 14;
+        const y = geometry.floor - 26 - toy.height;
+        toyButton.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${toy.spin.toFixed(1)}deg)`;
+      }
+      positionOverlays();
+    }
+
+    function face(dir) {
+      if (direction === dir) return;
+      direction = dir;
+      mover.style.setProperty('--chibi-dir', String(dir));
+    }
+
+    function stopFrame() {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0;
+      frameTime = 0;
+    }
+
+    function requestMotion() {
+      if (!frameId && !stage.hidden && !document.hidden) frameId = requestAnimationFrame(frame);
+    }
+
+    function measureOverlays() {
+      if (!geometry) return;
+      if (!card.hidden) {
+        card.style.maxWidth = `${geometry.right - geometry.left}px`;
+        cardWidth = card.offsetWidth;
+        cardHeight = card.offsetHeight;
+      }
+      if (speechUntil) {
+        speech.style.maxWidth = `${Math.min(190, geometry.right - geometry.left)}px`;
+        speechWidth = speech.offsetWidth;
+        speechHeight = speech.offsetHeight;
+      }
+      positionOverlays();
+    }
+
+    function setCard(open, focus = false) {
+      card.hidden = !open;
+      sprite.setAttribute('aria-expanded', String(open));
+      if (open) {
+        destination = null;
+        updateCard();
+        chooseState();
+        measureOverlays();
+        if (focus) card.querySelector('button:not(:disabled)').focus({ preventScroll: true });
+      } else {
+        positionOverlays();
+        if (focus) sprite.focus({ preventScroll: true });
+      }
+    }
+
+    function syncRail() {
+      if (document.hidden) return;
+      const composer = document.querySelector(composerSelector);
+      const hole = document.body.getAttribute('data-has-browser-hole') === 'true'
+        ? document.querySelector('[data-browser-hole]:not([data-browser-hole="false"])') : null;
+      if (composer !== observedComposer) {
+        if (observedComposer) layoutObserver.unobserve(observedComposer);
+        if (composer) layoutObserver.observe(composer);
+        observedComposer = composer;
+      }
+      if (hole !== observedHole) {
+        if (observedHole) layoutObserver.unobserve(observedHole);
+        if (hole) layoutObserver.observe(hole);
+        observedHole = hole;
+      }
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const holeRect = hole?.getBoundingClientRect();
+      const composerRect = composer?.getBoundingClientRect();
+      let left = STAGE_GAP;
+      let right = width - STAGE_GAP;
+      if (holeRect?.width > 0 && holeRect.height > 0) {
+        const leftEnd = Math.max(left, Math.min(right, Math.floor(holeRect.left) - STAGE_GAP));
+        const rightStart = Math.min(right, Math.max(left, Math.ceil(holeRect.right) + STAGE_GAP));
+        if (right - rightStart >= leftEnd - left) left = rightStart;
+        else right = leftEnd;
+      }
+      let floor = height - STAGE_GAP;
+      if (composerRect?.width > 0 && composerRect.height > 0 && composerRect.bottom > 0 &&
+          composerRect.left < right && composerRect.right > left &&
+          composerRect.top < floor && composerRect.bottom > floor - config.size) {
+        const leftEnd = Math.max(left, Math.min(right, Math.floor(composerRect.left) - STAGE_GAP));
+        const rightStart = Math.min(right, Math.max(left, Math.ceil(composerRect.right) + STAGE_GAP));
+        const canRoamBeside = Math.max(right - rightStart, leftEnd - left) >= Math.max(config.size * 2.5, (right - left) * .55);
+        if (config.mode === 'corner' && right - rightStart >= config.size) left = rightStart;
+        else if (config.mode === 'roam' && canRoamBeside) {
+          if (right - rightStart >= leftEnd - left) left = rightStart;
+          else right = leftEnd;
+        } else floor = Math.floor(composerRect.top) - 10;
+      }
+      const fits = right - left >= config.size && floor > config.size + 4;
+      if (!fits) {
+        stage.hidden = true;
+        stopFrame();
+        setCard(false);
+        return;
+      }
+      const maxX = right - config.size;
+      const { left: composerLeft = 0, right: composerRight = 0, top: composerTop = height, bottom: composerBottom = height } = composerRect || {};
+      if (geometry && !stage.hidden && geometry.left === left && geometry.right === right &&
+          geometry.floor === floor && geometry.maxX === maxX && geometry.composerLeft === composerLeft &&
+          geometry.composerRight === composerRight && geometry.composerTop === composerTop && geometry.composerBottom === composerBottom) return;
+      geometry = { left, right, floor, maxX, composerLeft, composerRight, composerTop, composerBottom };
+      stage.hidden = false;
+      spriteX = spriteX === null || (config.mode === 'corner' && !toy && !press)
+        ? maxX : chibiClamp(spriteX, left, maxX);
+      if (destination !== null) destination = chibiClamp(destination, left, maxX);
+      if (toy) toy.x = chibiClamp(toy.x, left + config.size / 2, right - config.size / 2);
+      lift = chibiClamp(lift, 0, floor - config.size - 4);
+      measureOverlays();
+      paint();
+      if (toy || destination !== null || lift) requestMotion();
+    }
+
+    function configure(next) {
+      const sizeChanged = config.size !== next.size || !geometry;
+      const modeChanged = config.mode !== next.mode;
+      if (next.statsAt !== config.statsAt) {
+        energyAt = Date.now();
+        energyDelta = 0;
+        lastSave = energyAt;
+      }
+      config = next;
+      sprite.setAttribute('aria-label', `Chăm sóc ${config.name}`);
+      const image = config.type === 'custom' ? resolveAssetRef(config.customImage) : '';
+      if (artworkType !== config.type || artworkUrl !== image) {
+        artworkType = config.type;
+        artworkUrl = image;
+        mover.dataset.type = config.type;
+        art.innerHTML = chibiArtwork(config.type, image);
+      }
+      const item = chibiAccessory(config);
+      accessory.textContent = item;
+      accessory.dataset.item = Object.keys(CHIBI_ACCESSORIES).find(key => item && CHIBI_ACCESSORIES[key][2] === item) || 'none';
+      updateCard();
+      if (sizeChanged) {
+        stage.style.setProperty('--chibi-size', `${config.size}px`);
+        syncRail();
+      }
+      if (modeChanged) {
+        syncRail();
+        destination = config.mode === 'corner' && geometry && !toy ? geometry.maxX : null;
+        nextRoam = Date.now() + 2600;
+        if (destination !== null) requestMotion();
+      }
+      if (!card.hidden) measureOverlays();
+    }
+
+    function showSpeech(line, priority = false) {
+      if (!line || document.hidden) return;
+      const time = Date.now();
+      if (!priority && time < nextSpeech) {
+        pendingSpeech = line;
+        return;
+      }
+      pendingSpeech = '';
+      speechUntil = time + 3500;
+      nextSpeech = time + 4300;
+      speech.textContent = line;
+      speech.dataset.show = 'true';
+      measureOverlays();
+    }
+
+    function burst(symbols, color) {
+      if (document.hidden || stage.hidden) return;
+      const active = mover.querySelectorAll('.agy-chibi-particle');
+      active.forEach((particle, index) => {
+        if (index < active.length + symbols.length - 15) particle.remove();
+      });
+      symbols.forEach((symbol, index) => {
+        const particle = document.createElement('span');
+        particle.className = 'agy-chibi-particle';
+        particle.setAttribute('aria-hidden', 'true');
+        particle.textContent = symbol;
+        particle.style.setProperty('--particle-color', color);
+        particle.style.setProperty('--drift', `${(index - 1) * 17}px`);
+        particle.style.setProperty('--delay', `${index * .09}s`);
+        mover.appendChild(particle);
+      });
+    }
+
+    function animateAs(value, duration) {
+      temporary = { state: value, until: Date.now() + duration };
+      chooseState();
+    }
+
+    function reward({ xp, hunger = 0, happiness = 0, energy = 0, snacks = 0, timestamp, line = '' }) {
+      const time = Date.now();
+      const next = withVitals(time);
+      next.hunger = Math.min(100, next.hunger + hunger);
+      next.happiness = Math.min(100, next.happiness + happiness);
+      next.energy = chibiClamp(next.energy + energy, 0, 100);
+      next.snacks += snacks;
+      if (timestamp) next[timestamp] = time;
+      next.xp += xp;
+      const needed = chibiXpNeeded(next.level);
+      const leveledUp = next.xp >= needed;
+      if (leveledUp) {
+        next.level++;
+        next.xp -= needed;
+      }
+      lastSave = time;
+      saveChibiConfig(next);
+      if (leveledUp) {
+        animateAs('happy', 1500);
+        burst(['✦', '♥', '✧'], '#ffd384');
+        showSpeech(`Lên Lv.${next.level} rồi nè! ✨`, true);
+      } else {
+        showSpeech(line);
+      }
+    }
+
+    function pat() {
+      manualSleep = false;
+      lastActivity = Date.now();
+      animateAs('happy', 1350);
+      burst(['♥', '♡', '♥'], '#f58eb1');
+      reward({ xp: 3, happiness: 5 });
+    }
+
+    function startToy(kind) {
+      if (!geometry || stage.hidden || toy || (kind === 'snack' && !config.snacks)) return;
+      manualSleep = false;
+      lastActivity = Date.now();
+      temporary = null;
+      destination = null;
+      const center = spriteX + config.size / 2;
+      const min = geometry.left + config.size / 2;
+      const max = geometry.right - config.size / 2;
+      const sign = max - center >= center - min ? 1 : -1;
+      const ball = kind === 'ball';
+      toy = {
+        kind,
+        x: chibiClamp(center + sign * (ball ? 20 : Math.max(48, config.size * .76)), min, max),
+        height: ball ? 12 : 42,
+        vx: ball ? sign * 330 : 0,
+        vy: ball ? 290 : 65,
+        spin: 0,
+        time: 0
+      };
+      toyButton.textContent = ball ? '🎾' : '🍙';
+      toyButton.setAttribute('aria-label', ball ? 'Đẩy bóng về phía Chibi' : 'Gọi Chibi tới ăn');
+      toyButton.hidden = false;
+      updateCard();
+      chooseState();
+      paint();
+      requestMotion();
+    }
+
+    function catchToy() {
+      const ball = toy.kind === 'ball';
+      toy = null;
+      if (toyButton === document.activeElement) sprite.focus({ preventScroll: true });
+      toyButton.hidden = true;
+      resting = 'sit';
+      nextRoam = Date.now() + 4300;
+      if (config.mode === 'corner') destination = geometry.maxX;
+      if (ball) {
+        animateAs('happy', 1400);
+        burst(['✦', '♥', '✧'], '#ffd384');
+        reward({ xp: 10, happiness: 14, energy: -2, line: 'Bắt được bóng rồi! 🎾' });
+      } else if (config.snacks > 0) {
+        animateAs('eat', 1350);
+        burst(['✧', '•', '✦'], '#f7b780');
+        reward({ xp: 8, hunger: 22, happiness: 3, energy: 3, snacks: -1, line: 'Măm măm, ngon quá! 🍙' });
+      }
+      updateCard();
+    }
+
+    function integrateToy(delta) {
+      toy.time += delta;
+      toy.vy -= 950 * delta;
+      toy.height += toy.vy * delta;
+      if (toy.height <= 0) {
+        toy.height = 0;
+        toy.vy = toy.kind === 'ball' && toy.vy < -70 ? -toy.vy * .58 : 0;
+      }
+      const min = geometry.left + config.size / 2;
+      const max = geometry.right - config.size / 2;
+      toy.x += toy.vx * delta;
+      if (toy.x < min || toy.x > max) {
+        toy.x = chibiClamp(toy.x, min, max);
+        toy.vx *= -.58;
+      }
+      toy.vx *= Math.exp(-1.35 * delta);
+      toy.spin += toy.vx * delta * 2.2;
+    }
+
+    function frame(time) {
+      frameId = 0;
+      if (document.hidden || stage.hidden) return;
+      const delta = Math.min(.045, frameTime ? (time - frameTime) / 1000 : 1 / 60);
+      frameTime = time;
+      if (toy) integrateToy(delta);
+      if (!press && lift > 0) {
+        dropSpeed += delta * 1400;
+        lift = Math.max(0, lift - dropSpeed * delta);
+      }
+      const celebrating = temporary && Date.now() < temporary.until;
+      if (!press && !lift && (toy || (destination !== null && !celebrating))) {
+        const target = toy ? toy.x - config.size / 2 : destination;
+        const diff = target - spriteX;
+        if (Math.abs(diff) > .5) {
+          face(Math.sign(diff));
+          const speed = toy?.kind === 'ball' ? 235 : 104;
+          spriteX += Math.sign(diff) * Math.min(Math.abs(diff), speed * delta);
+        }
+        if (toy && toy.time > .26 && toy.height < config.size * .37 &&
+            Math.abs(toy.x - spriteX - config.size / 2) < Math.max(9, config.size * .19)) {
+          catchToy();
+        } else if (!toy && Math.abs(destination - spriteX) < .6) {
+          spriteX = destination;
+          destination = null;
+          resting = Math.random() < .55 ? 'sit' : 'idle';
+          nextRoam = Math.max(nextRoam, Date.now() + 2600);
+        }
+      }
+      chooseState();
+      paint();
+      if (toy || (destination !== null && !temporary && !press) || (lift > 0 && !press)) requestMotion();
+      else frameTime = 0;
+    }
+
+    function rememberActivity() {
+      lastActivity = Date.now();
+    }
+
+    function recordSend(composer) {
+      const editor = composer.querySelector('[contenteditable="true"][role="textbox"], [contenteditable="true"], textarea');
+      const text = (editor?.value ?? editor?.textContent ?? '').trim();
+      const time = Date.now();
+      if (text || !pendingSend || time >= pendingSend.expires) pendingSend = { editor, text, expires: time + 2400 };
+    }
+
+    function observeChat(time) {
+      const running = Boolean(document.querySelector('.shimmer-text-mask, ' + stopSelector));
+      if (pendingSend) {
+        const { editor, text, expires } = pendingSend;
+        const cleared = text && (!editor?.isConnected || !(editor.value ?? editor.textContent ?? '').trim());
+        if ((running && !streaming) || cleared) {
+          pendingSend = null;
+          if (time - config.lastChatRewardAt >= REWARD_COOLDOWN) {
+            reward({ xp: 12, snacks: 1, timestamp: 'lastChatRewardAt' });
+          }
+        } else if (time >= expires) {
+          pendingSend = null;
+        }
+      }
+      if (running) {
+        if (!streaming) {
+          streaming = true;
+          destination = null;
+          resting = 'idle';
+        }
+        streamEndedAt = 0;
+      } else if (streaming) {
+        if (!streamEndedAt) streamEndedAt = time;
+        if (time - streamEndedAt >= 600) {
+          streaming = false;
+          streamEndedAt = 0;
+          animateAs('happy', 1500);
+          burst(['✧', '♥', '✦'], '#f8c49b');
+          const line = 'Xong rồi, giỏi quá! ✨';
+          if (time - config.lastTaskRewardAt >= REWARD_COOLDOWN) {
+            reward({ xp: 12, snacks: 1, timestamp: 'lastTaskRewardAt', line });
+          } else {
+            showSpeech(line);
           }
         }
       }
-      const minLeft = Math.min(vw - petSize - 24, Math.max(20, Math.round(sidebarW + 20)));
-      const maxLeft = Math.max(minLeft + 24, Math.round(maxRightEdge - petSize));
-      const minTop = Math.min(vh - petSize - 24, Math.round(hdrH + 18));
-      const maxTop = Math.max(minTop + 24, Math.round(vh - petSize - 18));
-      const spanW = Math.max(1, maxLeft - minLeft);
-      const spanH = Math.max(1, maxTop - minTop);
-
-      // Scenic perimeter & corner anchor zones so Fors never obscures center chat text
-      const candidates = [
-        { left: maxLeft, top: maxTop },
-        { left: minLeft, top: maxTop },
-        { left: maxLeft, top: Math.round(minTop + spanH * 0.56) },
-        { left: minLeft, top: Math.round(minTop + spanH * 0.58) },
-        { left: maxLeft, top: Math.round(minTop + spanH * 0.16) },
-        { left: Math.round(minLeft + spanW * 0.18), top: maxTop },
-        { left: Math.round(minLeft + spanW * 0.82), top: maxTop },
-        { left: Math.round(minLeft + spanW * 0.50), top: maxTop }
-      ];
-
-      const cur = sprite.getBoundingClientRect();
-      const minJump = Math.max(120, Math.min(280, spanW * 0.30));
-      const far = candidates.filter(c => Math.hypot(c.left - cur.left, c.top - cur.top) >= minJump);
-      const pool = far.length > 0 ? far : candidates;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      const jitterX = Math.round((Math.random() - 0.5) * 24);
-      const jitterY = Math.round((Math.random() - 0.5) * 18);
-      const destLeft = Math.max(minLeft, Math.min(maxLeft, pick.left + jitterX));
-      const destTop = Math.max(minTop, Math.min(maxTop, pick.top + jitterY));
-      return {
-        left: destLeft,
-        top: destTop,
-        right: Math.max(6, Math.round(vw - destLeft - petSize)),
-        bottom: Math.max(6, Math.round(vh - destTop - petSize))
-      };
     }
 
-    function triggerDoorTeleport(manual) {
-      if (!canTeleport || isTeleporting || isDragging || !document.getElementById('agy-chat-pet-root')) return;
-      isTeleporting = true;
+    function pulse() {
+      const time = Date.now();
+      syncRail();
+      observeChat(time);
+      if (temporary && time >= temporary.until) temporary = null;
+      if (speechUntil && time >= speechUntil) {
+        speechUntil = 0;
+        speech.dataset.show = 'false';
+      }
+      if (pendingSpeech && time >= nextSpeech) showSpeech(pendingSpeech);
+      chooseState(time);
+      if (geometry && !stage.hidden && !press && !lift && !toy && !temporary && !streaming &&
+          !manualSleep && state !== 'sleep' && card.hidden && destination === null && time >= nextRoam && config.mode === 'roam') {
+        nextRoam = time + 5300 + Math.random() * 4300;
+        const target = geometry.left + (geometry.maxX - geometry.left) * Math.random();
+        if (!reducedMotion.matches && Math.abs(target - spriteX) >= 24) {
+          destination = target;
+          chooseState(time);
+        } else {
+          resting = resting === 'sit' ? 'idle' : 'sit';
+          chooseState(time);
+        }
+      }
+      if (destination !== null && !toy && (state === 'sleep' || state === 'work')) {
+        destination = null;
+      }
+      if (toy || (destination !== null && !temporary && !press) || (lift && !press)) requestMotion();
+      if (!config.statsAt || time - lastSave >= 60000) checkpoint();
+    }
+
+    const layoutObserver = new ResizeObserver(syncRail);
+    function stopHeartbeat() {
+      clearInterval(heartbeat);
+      heartbeat = 0;
+    }
+
+    function syncVisibility() {
+      const time = Date.now();
+      stage.dataset.paused = String(document.hidden);
+      if (document.hidden) {
+        stopHeartbeat();
+        stopFrame();
+        checkpoint(true);
+        hiddenAt = time;
+        if (press) {
+          if (sprite.hasPointerCapture(press.id)) sprite.releasePointerCapture(press.id);
+          press = null;
+          dropSpeed = 0;
+        }
+        mover.querySelectorAll('.agy-chibi-particle').forEach(particle => particle.remove());
+        return;
+      }
+      if (hiddenAt) {
+        const idleTime = manualSleep ? 0 : chibiClamp(lastActivity + NAP_DELAY - hiddenAt, 0, time - hiddenAt);
+        energyDelta += (idleTime * energyRates.idle + (time - hiddenAt - idleTime) * energyRates.sleep) / HOUR;
+        energyAt = time;
+        hiddenAt = 0;
+        checkpoint();
+      }
+      pulse();
+      stopHeartbeat();
+      heartbeat = setInterval(pulse, 420);
+    }
+
+    window.addEventListener('resize', syncRail, passive);
+    window.addEventListener('pagehide', () => {
+      if (!hiddenAt) checkpoint(true);
+    }, options);
+    window.addEventListener('storage', event => {
+      if (event.key === STORAGE_PET_CONFIG) syncChibiPet(getState());
+    }, options);
+    document.addEventListener('visibilitychange', syncVisibility, options);
+    document.addEventListener('pointermove', rememberActivity, passive);
+    document.addEventListener('pointerdown', event => {
+      rememberActivity();
+      if (!card.hidden && !event.composedPath().includes(card) && !event.composedPath().includes(sprite)) setCard(false);
+    }, { ...passive, capture: true });
+    document.addEventListener('submit', event => {
+      const composer = event.target.closest(composerSelector);
+      if (composer) recordSend(composer);
+    }, { ...passive, capture: true });
+    document.addEventListener('click', event => {
+      const control = event.target.closest(sendSelector);
+      const composer = control?.closest(composerSelector);
+      if (composer && !control.disabled && control.getAttribute('aria-disabled') !== 'true') recordSend(composer);
+    }, { ...passive, capture: true });
+    document.addEventListener('keydown', event => {
+      rememberActivity();
+      if (event.key === 'Escape' && !card.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        setCard(false, true);
+      }
+      if (event.key !== 'Enter' || event.isComposing || event.repeat || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+      const target = event.target;
+      const composer = target.closest?.(composerSelector);
+      if (composer && (target.isContentEditable || target.matches('textarea')) &&
+          (target.value ?? target.textContent).trim()) recordSend(composer);
+    }, { ...options, capture: true });
+
+    sprite.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || press) return;
+      dragged = false;
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, origin: spriteX, lift, moving: false };
+      sprite.setPointerCapture(event.pointerId);
+    }, options);
+    sprite.addEventListener('pointermove', event => {
+      if (!press || event.pointerId !== press.id || !geometry) return;
+      const dx = event.clientX - press.x;
+      const dy = event.clientY - press.y;
+      if (!press.moving && Math.abs(dx) + Math.abs(dy) < 6) return;
+      press.moving = true;
+      dragged = true;
+      destination = null;
       manualSleep = false;
-      lastTeleportMs = Date.now();
-      if (walkEndTimer) {
-        clearTimeout(walkEndTimer);
-        walkEndTimer = 0;
-      }
-
-      const curRect = sprite.getBoundingClientRect();
-      const target = pickTeleportTarget();
-      const portalW = Math.round(petSize * 0.96);
-      const portalH = Math.round(petSize * 1.24);
-      const origCx = curRect.left + curRect.width / 2;
-      const origBot = curRect.bottom;
-      const destCx = target.left + petSize / 2;
-      const destBot = target.top + petSize;
-
-      sprite.setAttribute('data-facing', destCx < origCx ? 'left' : 'right');
-      syncOverlayAlign();
-      setPetState('teleport-cast');
-      spawnParticle('✦', -8);
-      setTimeout(() => spawnParticle('✧', 10), 110);
-      if (pc.speech) showPetBubble(pickPetLine(pc, 'teleport'), 1550);
-
-      let pOrig = null;
-      let pDest = null;
-
-      // Phase 1: Illusory Starry Door blooms behind Fors
-      scheduleTp(() => {
-        if (!document.getElementById('agy-chat-pet-root')) return;
-        pOrig = spawnDoorPortalAt(origCx, origBot, portalW, portalH, '');
-      }, 120);
-
-      // Phase 2: Fors steps into the Door & dissolves into starlight
-      scheduleTp(() => {
-        if (!document.getElementById('agy-chat-pet-root')) return;
-        setPetState('teleport-out');
-        spawnParticle('✦', 0);
-        spawnParticle('✧', -12);
-      }, 540);
-
-      // Phase 3: Cross Spirit World -> destination Door blooms & Fors relocates invisibly
-      scheduleTp(() => {
-        if (!document.getElementById('agy-chat-pet-root')) return;
-        setPetState('teleport-hidden');
-        pDest = spawnDoorPortalAt(destCx, destBot, portalW, portalH, '');
-        roamX = 0;
-        mover.style.transition = 'none';
-        mover.style.transform = 'translate3d(0, 0, 0)';
-        root.style.left = '';
-        root.style.top = '';
-        root.style.right = `${target.right}px`;
-        root.style.bottom = `${target.bottom}px`;
-        sprite.setAttribute('data-facing', destCx < window.innerWidth * 0.5 ? 'right' : 'left');
-        syncOverlayAlign();
-      }, 880);
-
-      // Phase 4: Emerge smoothly out of destination Starry Door
-      scheduleTp(() => {
-        if (!document.getElementById('agy-chat-pet-root')) return;
-        setPetState('teleport-in');
-        spawnParticle('✦', -8);
-        setTimeout(() => spawnParticle('✧', 9), 120);
-        if (pc.speech && (manual || Math.random() < 0.72)) {
-          showPetBubble(pickPetLine(pc, 'teleportArrive'), 2100);
-        }
-      }, 1060);
-
-      // Phase 5: Close both Doors and settle back into idle stance
-      scheduleTp(() => {
-        if (pOrig) pOrig.classList.add('agy-door-closing');
-        if (pDest) pDest.classList.add('agy-door-closing');
-        if (state === 'teleport-in') setPetState(manualSleep ? 'sleep' : 'idle');
-      }, 1500);
-
-      scheduleTp(() => {
-        if (pOrig) pOrig.remove();
-        if (pDest) pDest.remove();
-        isTeleporting = false;
-      }, 1980);
-    }
-
-    function walkToX(targetX, speedBoost) {
-      const clamped = Math.round(targetX);
-      const dist = Math.abs(clamped - roamX);
-      if (dist < 4) return;
-      const durSec = Math.max(0.45, Math.min(4.0, dist / (65 * (speedBoost || 1))));
-      sprite.setAttribute('data-facing', clamped < roamX ? 'left' : 'right');
-      roamX = clamped;
-      setPetState('walk');
-      mover.style.transition = `transform ${durSec.toFixed(2)}s ease-in-out`;
-      mover.style.transform = `translate3d(${roamX}px, 0, 0)`;
-      if (walkEndTimer) clearTimeout(walkEndTimer);
-      walkEndTimer = setTimeout(() => {
-        walkEndTimer = 0;
-        if (state === 'walk') setPetState(manualSleep ? 'sleep' : 'idle');
-      }, Math.round(durSec * 1000) + 40);
-    }
-
-    function addBondExp(delta) {
-      if (!delta) return;
-      const before = getPetBondInfo(curBondExp);
-      curBondExp += delta;
-      const after = getPetBondInfo(curBondExp);
-      if (menuLvl) menuLvl.textContent = `Lv.${after.level} • ${after.title}`;
-      const curSt = getState();
-      const nextPet = { ...curSt.petConfig, bondExp: curBondExp };
-      try { localStorage.setItem(STORAGE_PET_CONFIG, JSON.stringify(nextPet)); } catch (e) {}
-      scheduleSaveThemeConfig({ ...curSt, petConfig: nextPet }, false);
-      if (after.level > before.level) {
-        spawnParticle('★', 0);
-        showPetBubble(`🎉 Lên cấp Lv.${after.level} (${after.title})!`, 2600);
+      setCard(false);
+      spriteX = chibiClamp(press.origin + dx, geometry.left, geometry.maxX);
+      lift = chibiClamp(press.lift - dy, 0, geometry.floor - config.size - 4);
+      chooseState();
+      requestMotion();
+    }, options);
+    function release(event) {
+      if (!press || event.pointerId !== press.id) return;
+      const wasMoving = press.moving;
+      press = null;
+      dropSpeed = 0;
+      if (wasMoving) {
+        resting = 'sit';
+        nextRoam = Date.now() + 4800;
+        if (config.mode === 'corner' && !toy) destination = geometry.maxX;
+        chooseState();
+        requestMotion();
       }
     }
+    sprite.addEventListener('pointerup', release, options);
+    sprite.addEventListener('pointercancel', release, options);
+    sprite.addEventListener('lostpointercapture', release, options);
+    sprite.addEventListener('click', event => {
+      if (event.detail > 0 && dragged) return;
+      pat();
+      setCard(card.hidden, event.detail === 0 && card.hidden);
+    }, options);
 
-    function setPetState(next) {
-      if (state === next) return;
-      state = next;
-      if (sprite) sprite.setAttribute('data-pet-state', next);
-      if (next === 'sleep' && pupils) pupils.style.transform = '';
-    }
-
-    function showPetBubble(text, ms) {
-      if (!pc.speech || !bubble || !text) return;
-      if (menu && menu.classList.contains('agy-pet-menu-open')) return;
-      bubble.textContent = text;
-      bubble.classList.add('agy-pet-bubble-show');
-      if (window.__AGY_PET_BUBBLE_TIMER__) clearTimeout(window.__AGY_PET_BUBBLE_TIMER__);
-      window.__AGY_PET_BUBBLE_TIMER__ = setTimeout(() => {
-        bubble.classList.remove('agy-pet-bubble-show');
-      }, ms || 1900);
-    }
-
-    function spawnParticle(sym, dx) {
-      if (!mover) return;
-      const el = document.createElement('span');
-      el.className = 'agy-pet-particle';
-      el.textContent = sym;
-      el.style.marginLeft = `${dx || 0}px`;
-      mover.appendChild(el);
-      setTimeout(() => el.remove(), 1200);
-    }
-
-    function triggerTempState(nextState, durationMs) {
-      setPetState(nextState);
-      if (window.__AGY_PET_HAPPY_TIMER__) clearTimeout(window.__AGY_PET_HAPPY_TIMER__);
-      window.__AGY_PET_HAPPY_TIMER__ = setTimeout(() => {
-        if (state === nextState) setPetState(manualSleep ? 'sleep' : 'idle');
-      }, durationMs || 1200);
-    }
-
-    // Time-of-day greeting once per session
-    if (pc.speech && !window.__AGY_PET_GREETED__) {
-      window.__AGY_PET_GREETED__ = true;
-      setTimeout(() => {
-        if (!document.getElementById('agy-chat-pet-root')) return;
-        const h = new Date().getHours();
-        const cat = (h >= 5 && h < 11) ? 'morning' : (h >= 11 && h < 14) ? 'noon' : (h >= 14 && h < 22) ? 'evening' : 'lateNight';
-        showPetBubble(pickPetLine(pc, cat), 2600);
-      }, 2200);
-    }
-
-    // Pause cursor tracking briefly during scroll for locked 60fps
-    document.addEventListener('scroll', () => {
-      lastScrollMs = Date.now();
-    }, { capture: true, passive: true, signal: ac.signal });
-
-    if (pc.eyeTrack) {
-      document.addEventListener('pointermove', (e) => {
-        const now = Date.now();
-        if (isDragging || isTeleporting || state === 'sleep' || now - lastPointerMs < 120 || now - lastScrollMs < 400) return;
-        lastPointerMs = now;
-        const rect = sprite.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = e.clientX - cx;
-        const dy = e.clientY - cy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 220) {
-          if (pupils) pupils.style.transform = '';
-          return;
+    art.addEventListener('error', event => {
+      if (event.target.classList?.contains('agy-chibi-custom')) art.innerHTML = chibiArtwork('mochi_cat', '');
+    }, { ...options, capture: true });
+    mover.addEventListener('animationend', event => {
+      if (event.target.classList.contains('agy-chibi-particle')) event.target.remove();
+    }, options);
+    toyButton.addEventListener('click', () => {
+      if (toy?.kind === 'ball') toy.vx = Math.sign(spriteX + config.size / 2 - toy.x) * 130;
+      requestMotion();
+    }, options);
+    card.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      const { action, accessory: selectedAccessory } = button.dataset;
+      if (selectedAccessory) saveChibiConfig({ ...config, accessory: selectedAccessory });
+      if (action === 'pat') pat();
+      if (action === 'ball') startToy('ball');
+      if (action === 'feed') startToy('snack');
+      if (action === 'sleep') {
+        manualSleep = state !== 'sleep';
+        lastActivity = Date.now();
+        temporary = null;
+        destination = null;
+        if (manualSleep && toy) {
+          toy = null;
+          toyButton.hidden = true;
+          updateCard();
         }
-        if (state === 'idle' || state === 'typing') {
-          sprite.setAttribute('data-facing', dx < -12 ? 'left' : 'right');
-        }
-        if (pupils) {
-          const facingSign = sprite.getAttribute('data-facing') === 'left' ? -1 : 1;
-          const px = Math.max(-2.2, Math.min(2.2, (dx / 120) * 2.2)) * facingSign;
-          const py = Math.max(-1.8, Math.min(1.8, (dy / 120) * 1.8));
-          pupils.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
-        }
-      }, { passive: true, signal: ac.signal });
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.surface-composer')) {
-        const now = Date.now();
-        lastActivity = now;
-        manualSleep = false;
-        if (state === 'sleep') {
-          showPetBubble(pickPetLine(pc, 'wake'), 1400);
-        }
-        if (state !== 'happy' && state !== 'tickle' && state !== 'eat' && !isDragging && !isTeleporting) {
-          setPetState('typing');
-        }
-        recentKeys.push(now);
-        recentKeys = recentKeys.filter(t => now - t < 1800);
-        if (recentKeys.length >= 10 && now - lastBurstMs > 25000) {
-          lastBurstMs = now;
-          spawnParticle('⚡', 6);
-          showPetBubble(pickPetLine(pc, 'burst'), 1800);
-        }
+        chooseState();
       }
-    }, { passive: true, signal: ac.signal });
+    }, options);
 
-    // Close quick menu when clicking outside
-    document.addEventListener('pointerdown', (e) => {
-      if (menu && menu.classList.contains('agy-pet-menu-open') && !root.contains(e.target)) {
-        menu.classList.remove('agy-pet-menu-open');
-      }
-    }, { passive: true, signal: ac.signal });
-
-    menu.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-pet-act]');
-      if (!btn) return;
-      const act = btn.dataset.petAct;
-      menu.classList.remove('agy-pet-menu-open');
-      lastActivity = Date.now();
-      if (act === 'teleport') {
-        triggerDoorTeleport(true);
-        addBondExp(2);
-      } else if (act === 'feed') {
-        manualSleep = false;
-        triggerTempState('eat', 1400);
-        spawnParticle('🍰', -6);
-        setTimeout(() => spawnParticle('♥', 8), 220);
-        showPetBubble(pickPetLine(pc, 'eat'), 2100);
-        addBondExp(5);
-      } else if (act === 'play') {
-        manualSleep = false;
-        if (canTeleport && Math.random() < 0.55) {
-          triggerDoorTeleport(true);
-        } else {
-          walkToX(roamX === 0 ? -85 : 0, 1.35);
-          spawnParticle(canTeleport ? '✦' : '🎾', 4);
-          showPetBubble(pickPetLine(pc, 'play'), 2000);
-        }
-        addBondExp(3);
-      } else if (act === 'sleep') {
-        if (state === 'sleep') {
-          manualSleep = false;
-          triggerTempState('happy', 900);
-          showPetBubble(pickPetLine(pc, 'wake'), 1600);
-        } else {
-          manualSleep = true;
-          setPetState('sleep');
-          showPetBubble(pickPetLine(pc, 'sleep'), 1800);
-        }
-      } else if (act === 'settings') {
-        window.__AGY_ACTIVE_STUDIO_TAB__ = 'pet';
-        openCustomThemeModal();
-      }
-    }, { signal: ac.signal });
-
-    sprite.addEventListener('dblclick', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (isTeleporting) return;
-      syncOverlayAlign();
-      if (menu) menu.classList.toggle('agy-pet-menu-open');
-      if (bubble) bubble.classList.remove('agy-pet-bubble-show');
-    }, { signal: ac.signal });
-
-    sprite.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || isTeleporting) return;
-      isDragging = true;
-      dragMoved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      const curRect = sprite.getBoundingClientRect();
-      origRight = Math.round(window.innerWidth - curRect.right);
-      origBottom = Math.round(window.innerHeight - curRect.bottom);
-      mover.classList.add('agy-pet-dragging');
-      sprite.setPointerCapture(e.pointerId);
-    }, { signal: ac.signal });
-
-    sprite.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
-      if (!dragMoved) return;
-      roamX = 0;
-      mover.style.transform = 'translate3d(0, 0, 0)';
-      root.style.left = '';
-      root.style.top = '';
-      const nextRight = Math.max(6, Math.min(window.innerWidth - petSize - 6, origRight - dx));
-      const nextBottom = Math.max(6, Math.min(window.innerHeight - petSize - 6, origBottom - dy));
-      root.style.right = `${Math.round(nextRight)}px`;
-      root.style.bottom = `${Math.round(nextBottom)}px`;
-    }, { signal: ac.signal });
-
-    const endDrag = () => {
-      if (!isDragging) return;
-      isDragging = false;
-      mover.classList.remove('agy-pet-dragging');
-      if (dragMoved) {
-        const curSt = getState();
-        const savedRight = Math.round(parseFloat(root.style.right) || 22);
-        const savedBottom = Math.round(parseFloat(root.style.bottom) || 18);
-        roamX = 0;
-        mover.style.transform = 'translate3d(0, 0, 0)';
-        syncOverlayAlign();
-        applyTheme({ petConfig: { ...curSt.petConfig, posRight: savedRight, posBottom: savedBottom } });
-      } else {
-        const now = Date.now();
-        lastActivity = now;
-        manualSleep = false;
-        recentClicks.push(now);
-        recentClicks = recentClicks.filter(t => now - t < 1400);
-        if (recentClicks.length >= 4) {
-          recentClicks = [];
-          triggerTempState('tickle', 1000);
-          spawnParticle('💦', -10);
-          setTimeout(() => spawnParticle('✦', 10), 120);
-          showPetBubble(pickPetLine(pc, 'tickle'), 1900);
-          addBondExp(2);
-        } else {
-          triggerTempState('happy', 1100);
-          spawnParticle('♥', -8);
-          setTimeout(() => spawnParticle('✦', 10), 140);
-          showPetBubble(pickPetLine(pc, 'pet'), 1800);
-          addBondExp(1);
-        }
+    mover.style.setProperty('--chibi-dir', String(direction));
+    configure(initialConfig);
+    if (!document.hidden) heartbeat = setInterval(pulse, 420);
+    else {
+      hiddenAt = now;
+      stage.dataset.paused = 'true';
+      stage.hidden = true;
+    }
+    return {
+      configure,
+      destroy() {
+        controller.abort();
+        layoutObserver.disconnect();
+        stopHeartbeat();
+        stopFrame();
+        stage.remove();
       }
     };
-    sprite.addEventListener('pointerup', endDrag, { signal: ac.signal });
-    sprite.addEventListener('pointercancel', endDrag, { signal: ac.signal });
-
-    // Smart 2.5s context heartbeat (0% idle CPU)
-    window.__AGY_PET_INTERVAL__ = setInterval(() => {
-      if (document.hidden || isDragging || isTeleporting || state === 'happy' || state === 'tickle' || state === 'eat') return;
-      const now = Date.now();
-
-      // Track active work duration for 45-min wellness reminder
-      if (pc.wellnessReminder) {
-        if (now - lastActivity < 300000) {
-          activeWorkSec += 2.5;
-          if (activeWorkSec >= 45 * 60) {
-            activeWorkSec = 0;
-            triggerTempState('happy', 1200);
-            spawnParticle('💧', 0);
-            showPetBubble(pickPetLine(pc, 'wellness'), 4200);
-          }
-        } else {
-          activeWorkSec = 0;
-        }
-      }
-
-      // Detect AI streaming lifecycle (thinking -> long thinking -> completed celebration!)
-      const aiStreaming = Boolean(document.querySelector('.shimmer-text-mask'));
-      if (aiStreaming) {
-        lastActivity = now;
-        manualSleep = false;
-        if (!streamStartMs) {
-          streamStartMs = now;
-          longStreamNotified = false;
-        }
-        if (state !== 'thinking') {
-          setPetState('thinking');
-          if (pc.speech && Math.random() < 0.45) showPetBubble(pickPetLine(pc, 'thinking'), 1600);
-        } else if (!longStreamNotified && now - streamStartMs > 25000) {
-          longStreamNotified = true;
-          showPetBubble(pickPetLine(pc, 'thinkingLong'), 2400);
-        }
-        return;
-      } else if (streamStartMs) {
-        const dur = now - streamStartMs;
-        streamStartMs = 0;
-        longStreamNotified = false;
-        if (dur >= 3000) {
-          triggerTempState('happy', 1300);
-          spawnParticle('✨', -6);
-          setTimeout(() => spawnParticle('✦', 8), 160);
-          showPetBubble(pickPetLine(pc, 'completed'), 2800);
-          addBondExp(2);
-          return;
-        } else if (state === 'thinking') {
-          setPetState('idle');
-        }
-      }
-
-      // Detect pending user approval / question prompt inside chat
-      const promptBtn = document.querySelector('[data-main-content-body="true"] button[data-testid*="approve"], [data-main-content-body="true"] button[data-testid*="proceed"]');
-      if (promptBtn) {
-        const sig = promptBtn.textContent + '|' + Math.round(promptBtn.getBoundingClientRect().top);
-        if (sig !== lastAlertSig) {
-          lastAlertSig = sig;
-          triggerTempState('alert', 1600);
-          spawnParticle('👀', 0);
-          showPetBubble(pickPetLine(pc, 'attention'), 2800);
-          return;
-        }
-      } else {
-        lastAlertSig = '';
-      }
-
-      if (state === 'typing' && now - lastActivity > 1800) {
-        setPetState('idle');
-      }
-      if (manualSleep || now - lastActivity > 35000) {
-        if (state !== 'sleep') {
-          setPetState('sleep');
-          if (pc.speech) showPetBubble(pickPetLine(pc, 'sleep'), 2000);
-        } else if (pc.speech && Math.random() < 0.25) {
-          spawnParticle('z', 6);
-        }
-        return;
-      }
-      // Door Pathway occasional teleportation or gentle corner roaming (avoids split embedded browser pane)
-      const hasHole = document.body.getAttribute('data-has-browser-hole') === 'true';
-      if (canTeleport && pc.roam && state === 'idle' && !isTeleporting && now - lastTeleportMs > 22000 && Math.random() < 0.34) {
-        triggerDoorTeleport(false);
-        return;
-      }
-      if (pc.roam && !hasHole && state === 'idle' && Math.random() < 0.24) {
-        const curRect = sprite.getBoundingClientRect();
-        const dirSign = curRect.left < window.innerWidth * 0.35 ? 1 : -1;
-        const nextX = roamX === 0 ? dirSign * (45 + Math.round(Math.random() * 85)) : 0;
-        walkToX(nextX, 1);
-      }
-    }, 2500);
   }
 
   function syncTitleBarOverlay(stOverride) {
@@ -4351,7 +4365,7 @@
 
   function removeCustomTheme() {
     clearTitleBarTimers();
-    destroyChatPet();
+    destroyChibiPet();
     destroyRoofPet();
     const portalLayer = document.getElementById('agy-pet-portal-layer');
     if (portalLayer) portalLayer.remove();
@@ -5307,9 +5321,7 @@
     const palIsLight = pal.enabled ? Boolean(pal.isLight) : Boolean(mainTheme.isLight);
     const isEditingCustomPreset = Boolean(st.customPresets && st.customPresets[st.themeName]);
     const petCfg = st.petConfig || DEFAULT_PET_CONFIG;
-    const petCustomUrl = resolveAssetRef(petCfg.customImage || '');
-    const petBond = getPetBondInfo(petCfg.bondExp);
-    const petPersKey = PET_PERSONALITIES[petCfg.personality] ? petCfg.personality : 'gentle';
+    const petCustomUrl = resolveAssetRef(petCfg.customImage);
     const roofCfg = st.roofPetConfig || DEFAULT_ROOF_PET_CONFIG;
     const roofCustomUrl = resolveAssetRef(roofCfg.customImage || '');
     const roofSpeedKey = ['slow', 'normal', 'fast'].includes(roofCfg.walkSpeed) ? roofCfg.walkSpeed : 'normal';
@@ -5365,7 +5377,7 @@
       { id: 'themes', label: 'Giao diện', icon: '🎨', badge: String(allThemeKeys.length) },
       { id: 'media', label: 'Nền & Avatar', icon: '🖼️', badge: '' },
       { id: 'chat', label: 'Chat & Ô nhập', icon: '💬', badge: '' },
-      { id: 'pet', label: 'Pet chính', icon: '🐾', dot: Boolean(petCfg.enabled) },
+      { id: 'pet', label: 'Chibi Pet', icon: '🐾', dot: Boolean(petCfg.enabled) },
       { id: 'pixel', label: 'Pixel Pet', icon: '👾', dot: Boolean(roofCfg.enabled) }
     ];
     const activeTab = STUDIO_TABS.some(t => t.id === window.__AGY_ACTIVE_STUDIO_TAB__)
@@ -5378,7 +5390,6 @@
     const openPaletteDrawer = drawers.palette !== undefined ? Boolean(drawers.palette) : Boolean(pal.enabled);
     const openBubbleDrawer = drawers.bubble !== undefined ? Boolean(drawers.bubble) : Boolean(cbEnabled);
     const openComposerDrawer = drawers.composer !== undefined ? Boolean(drawers.composer) : Boolean(ccEnabled);
-    const openPetPersonaDrawer = Boolean(drawers.petPersona);
 
     const tabsBarEl = document.getElementById('agy-theme-modal-tabs');
     if (tabsBarEl) {
@@ -5768,98 +5779,65 @@
         </div>
       `;
     } else if (activeTab === 'pet') {
+      const petField = `box-sizing:border-box;min-width:0;background:${mInputBg};color:${mText};border:1px solid ${mBorder};border-radius:8px;padding:6px 8px;font:inherit;`;
+      const petButton = `${petField}background:${mBtnBg};cursor:pointer;`;
       tabBodyHtml = `
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div style="border: 1px solid ${petCfg.enabled ? mainTheme.borderColor : mBorder}; background: ${mCardBg}; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-              <div>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <span style="font-size: 14.5px; font-weight: 600; color: ${mHeading};">Interactive Chat Pet v2</span>
-                  <span id="agy-pet-bond-badge" style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background: ${mainTheme.glow}; color: ${mainTheme.primary}; border: 1px solid ${mainTheme.borderColor};">Lv.${petBond.level} • ${escapeHtml(petBond.title)} (${petBond.exp} EXP)</span>
-                </div>
-                <div style="font-size: 11.5px; color: ${mMuted}; margin-top: 2px;">Click: vuốt ve • 4 click nhanh: chọc ghẹo • Double-click: menu • Kéo thả đổi chỗ.</div>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <label style="display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: ${mText}; cursor: pointer;">
-                  <input id="agy-pet-enabled" type="checkbox" ${petCfg.enabled ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
-                  Bật Pet
-                </label>
-                <button id="agy-pet-pos-reset" type="button" style="padding: 4px 9px; border-radius: 7px; background: ${mBtnBg}; border: 1px solid ${mBorder}; color: ${mLabel}; font-size: 11.5px; cursor: pointer;">Về góc phải</button>
-              </div>
+        <div class="agy-chibi-studio" style="display:grid;gap:12px;">
+          <div style="border:1px solid ${mBorder};background:${mCardBg};border-radius:12px;padding:14px;display:grid;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;font-size:15px;color:${mHeading};">Chibi Virtual Pet</h3>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input id="agy-pet-enabled" type="checkbox" ${petCfg.enabled ? 'checked' : ''} style="accent-color:${mainTheme.primary};">Bật Chibi</label>
             </div>
-
-            <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-              ${MAIN_PET_KEYS.map(pKey => {
-                const pInfo = PET_CATALOG[pKey];
-                const act = petCfg.type === pKey;
-                return `<button type="button" class="agy-pet-type-btn" data-pet-type="${pKey}" style="padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: ${act ? '600' : '500'}; cursor: pointer; border: 1px solid ${act ? mainTheme.primary : mBorder}; background: ${act ? mainTheme.glow : mBtnBg}; color: ${act ? mHeading : mLabel};">${escapeHtml(pInfo.label)}</button>`;
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;">
+              <label style="display:grid;gap:4px;">Tên Pet<input id="agy-pet-name" type="text" maxlength="28" value="${escapeHtml(petCfg.name)}" style="${petField}"></label>
+              <label style="display:grid;gap:4px;">Di chuyển<select id="agy-pet-mode" style="${petField}">
+                <option value="roam" ${petCfg.mode === 'roam' ? 'selected' : ''}>Đi dạo dưới màn hình</option>
+                <option value="corner" ${petCfg.mode === 'corner' ? 'selected' : ''}>Đứng góc phải</option>
+              </select></label>
+              <label style="display:grid;gap:4px;">Phụ kiện<select id="agy-pet-accessory" style="${petField}">
+                ${Object.keys(CHIBI_ACCESSORIES).map(key => `<option value="${key}" ${petCfg.accessory === key ? 'selected' : ''} ${petCfg.level < CHIBI_ACCESSORIES[key][1] ? 'disabled' : ''}>${chibiAccessoryLabel(key)}</option>`).join('')}
+              </select></label>
+              <label style="display:grid;gap:4px;">Kích thước <output id="agy-pet-size-val" for="agy-pet-size">${petCfg.size}px</output>
+                <input id="agy-pet-size" type="range" min="56" max="140" value="${petCfg.size}" style="width:100%;accent-color:${mainTheme.primary};cursor:pointer;">
+              </label>
+            </div>
+            <div role="group" aria-label="Nhân vật Chibi" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:7px;">
+              ${Object.entries(CHIBI_ROSTER).map(([key, label]) => {
+                const selected = key === petCfg.type;
+                return `<button type="button" data-chibi-type="${key}" aria-pressed="${selected}" style="${petButton}min-height:90px;display:grid;justify-items:center;align-content:center;gap:3px;text-align:center;font-size:11px;border-color:${selected ? mainTheme.primary : mBorder};background:${selected ? mainTheme.glow : mBtnBg};">
+                  <span class="agy-chibi-preview">${chibiArtwork(key, key === 'custom' ? petCustomUrl : '', true)}</span><span>${label}</span>
+                </button>`;
               }).join('')}
-              <label style="padding: 5px 11px; border-radius: 8px; background: ${mainTheme.primary}; color: #090d16; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; margin-left: auto;">
-                Upload Pet (GIF/PNG)
-                <input id="agy-pet-upload" type="file" accept="image/gif,image/png,image/webp,image/svg+xml,image/jpeg" style="display: none;" />
-              </label>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 9px; border-top: 1px solid ${mDivider};">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input id="agy-pet-url-input" type="url" value="${/^https?:\/\//i.test(petCfg.customImage || '') ? escapeHtml(petCfg.customImage) : ''}" placeholder="Hoặc dán link GIF/PNG Pet (https://...)" style="flex: 1; min-width: 0; background: ${mInputBg}; color: ${mText}; border: 1px solid ${mBorder}; border-radius: 7px; padding: 5px 9px; font-size: 12px; outline: none;" />
-                <button id="agy-pet-url-apply" type="button" style="padding: 5px 10px; border-radius: 7px; background: ${mBtnBg}; border: 1px solid ${mainTheme.borderColor}; color: ${mText}; font-size: 12px; cursor: pointer; white-space: nowrap;">Áp dụng</button>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                  <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự cắt khoảng trống trong suốt thừa xung quanh nhân vật">
-                    <input id="agy-pet-auto-trim" type="checkbox" ${window.__AGY_PET_TRIM__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
-                    Tự cắt phần thừa
-                  </label>
-                  <label style="display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: ${mMuted}; cursor: pointer;" title="Tự tách người/nhân vật khỏi nền ảnh chụp bằng AI cục bộ (U2-NetP)">
-                    <input id="agy-pet-rmbg" type="checkbox" ${window.__AGY_PET_RMBG__ !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
-                    Tự tách chủ thể (AI)
-                  </label>
-                </div>
-                <span id="agy-pet-status" style="font-size: 11.5px; color: ${mainTheme.primary};">${petCfg.type === 'custom' && petCustomUrl ? 'Đang dùng ảnh Pet riêng' : ''}</span>
-              </div>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 9px; border-top: 1px solid ${mDivider};">
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span style="font-size: 12px; color: ${mMuted};">Tính cách:</span>
-                ${Object.entries(PET_PERSONALITIES).map(([k, p]) => {
-                  const act = petPersKey === k;
-                  return `<button type="button" class="agy-pet-pers-btn" data-pers="${k}" style="padding: 4px 9px; border-radius: 7px; font-size: 11.5px; font-weight: ${act ? '600' : '500'}; cursor: pointer; border: 1px solid ${act ? mainTheme.secondary || mainTheme.primary : mBorder}; background: ${act ? mainTheme.secondaryGlow || mainTheme.glow : mBtnBg}; color: ${act ? mHeading : mLabel};">${escapeHtml(p.label)}</button>`;
-                }).join('')}
-              </div>
-              <label style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: ${mMuted};">
-                Cỡ
-                <input id="agy-pet-size" type="range" min="44" max="200" value="${petCfg.size || 68}" style="width: 115px; cursor: pointer; accent-color: ${mainTheme.primary}; height: 5px;" />
-                <span id="agy-pet-size-val" style="min-width: 38px; color: ${mText};">${petCfg.size || 68}px</span>
-              </label>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 9px; border-top: 1px solid ${mDivider};">
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: ${mLabel}; cursor: pointer;"><input id="agy-pet-roam" type="checkbox" ${petCfg.roam ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />Đi dạo</label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: ${mLabel}; cursor: pointer;"><input id="agy-pet-speech" type="checkbox" ${petCfg.speech ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />Thoại & báo AI xong</label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: ${mLabel}; cursor: pointer;"><input id="agy-pet-eyetrack" type="checkbox" ${petCfg.eyeTrack !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />Liếc chuột</label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: ${mLabel}; cursor: pointer;"><input id="agy-pet-wellness" type="checkbox" ${petCfg.wellnessReminder !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />Nhắc nghỉ 45p</label>
             </div>
           </div>
-
-          <div style="border: 1px solid ${mBorder}; background: ${mCardBg}; border-radius: 12px; overflow: hidden;">
-            <button type="button" class="agy-drawer-toggle" data-drawer="petPersona" style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: transparent; border: none; color: ${mText}; cursor: pointer; font-size: 12.5px; font-weight: 600;">
-              <span>💬 Tên nhân vật & câu thoại riêng</span>
-              <span style="font-size: 11.5px; color: ${mMuted};">${openPetPersonaDrawer ? '▾ Thu gọn' : '▸ Mở rộng'}</span>
-            </button>
-            ${openPetPersonaDrawer ? `
-              <div style="padding: 12px 14px; border-top: 1px solid ${mDivider}; display: flex; flex-direction: column; gap: 8px;">
-                <input id="agy-pet-name" type="text" value="${escapeHtml(petCfg.name || '')}" placeholder="Tên Pet / Nhân vật (vd: Mèo Đen, Shiba, Fox)" style="width: 100%; box-sizing: border-box; background: ${mInputBg}; color: ${mText}; border: 1px solid ${mBorder}; border-radius: 7px; padding: 6px 9px; font-size: 12px; outline: none;" />
-                <textarea id="agy-pet-custom-lines" rows="3" placeholder="Câu thoại riêng cho nhân vật (mỗi dòng 1 câu, tùy chọn)..." style="width: 100%; box-sizing: border-box; background: ${mInputBg}; color: ${mText}; border: 1px solid ${mBorder}; border-radius: 7px; padding: 6px 9px; font-size: 12px; resize: vertical; outline: none;">${escapeHtml(petCfg.customLines || '')}</textarea>
-                <div style="display: flex; justify-content: flex-end;">
-                  <button id="agy-pet-persona-save" type="button" style="padding: 5px 12px; border-radius: 7px; background: ${mainTheme.primary}; border: none; color: #090d16; font-weight: 600; font-size: 12px; cursor: pointer;">Lưu tên & thoại</button>
-                </div>
-              </div>
-            ` : ''}
+          <div style="border:1px solid ${mBorder};background:${mCardBg};border-radius:12px;padding:14px;display:grid;gap:8px;">
+            <h4 style="margin:0;color:${mHeading};">Ảnh Chibi riêng</h4>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input id="agy-pet-url-input" type="url" aria-label="URL ảnh Chibi" placeholder="https://…" value="${/^https?:\/\//i.test(petCfg.customImage) ? escapeHtml(petCfg.customImage) : ''}" style="${petField}flex:1 1 155px;">
+              <button type="button" id="agy-pet-url-apply" style="${petButton}">Áp dụng URL</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input id="agy-pet-upload" type="file" aria-label="Tải ảnh Chibi" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" style="${petField}max-width:100%;width:215px;">
+              <button type="button" id="agy-pet-ai-cutout" style="${petButton}">Tách nền bằng AI</button>
+            </div>
+            <div id="agy-pet-status" role="status" style="min-height:1em;font-size:11px;"></div>
           </div>
-        </div>
-      `;
+          <div id="agy-chibi-studio-stats" style="--chibi-accent:${mainTheme.primary};border:1px solid ${mBorder};background:${mCardBg};border-radius:12px;padding:14px;display:grid;gap:5px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <strong data-level>Lv.${petCfg.level}</strong>
+              <span data-xp-label style="font-size:11px;color:${mMuted};">${petCfg.xp} / ${chibiXpNeeded(petCfg.level)} XP</span>
+            </div>
+            <progress class="agy-chibi-xp" aria-label="Kinh nghiệm" value="${petCfg.xp}" max="${chibiXpNeeded(petCfg.level)}"></progress>
+            ${chibiStatBars(petCfg)}
+            <details style="margin-top:5px;">
+              <summary style="cursor:pointer;width:max-content;color:${mLabel};">Reset tiến trình</summary>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                <span style="color:${mMuted};">Đưa cấp độ và chỉ số về ban đầu?</span>
+                <button type="button" id="agy-pet-reset-progress" style="${petButton}">Đặt lại</button>
+              </div>
+            </details>
+          </div>
+        </div>`;
     } else if (activeTab === 'pixel') {
       tabBodyHtml = `
         <div style="border: 1px solid ${roofCfg.enabled ? mainTheme.borderColor : mBorder}; background: ${mCardBg}; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
@@ -5954,7 +5932,7 @@
         if (!key) return;
         const curOpen = key === 'palette' ? openPaletteDrawer
           : (key === 'bubble' ? openBubbleDrawer
-            : (key === 'composer' ? openComposerDrawer : openPetPersonaDrawer));
+            : openComposerDrawer);
         drawers[key] = !curOpen;
         renderThemePanels(container);
       });
@@ -6425,45 +6403,125 @@
       };
     }
 
-    // --- Interactive Chat Pet Controls ---
-    const petEnEl = container.querySelector('#agy-pet-enabled');
-    const petRoamEl = container.querySelector('#agy-pet-roam');
-    const petSpeechEl = container.querySelector('#agy-pet-speech');
-    const petEyeEl = container.querySelector('#agy-pet-eyetrack');
-    const petWellEl = container.querySelector('#agy-pet-wellness');
-    const petSizeEl = container.querySelector('#agy-pet-size');
-    const petSizeVal = container.querySelector('#agy-pet-size-val');
-    const petPosReset = container.querySelector('#agy-pet-pos-reset');
-    const petUploadEl = container.querySelector('#agy-pet-upload');
-    const petUrlInput = container.querySelector('#agy-pet-url-input');
-    const petUrlApply = container.querySelector('#agy-pet-url-apply');
-    const petNameInput = container.querySelector('#agy-pet-name');
-    const petCustomLinesEl = container.querySelector('#agy-pet-custom-lines');
-    const petPersonaSave = container.querySelector('#agy-pet-persona-save');
-    const petStatus = container.querySelector('#agy-pet-status');
+    const chibiStudio = container.querySelector('.agy-chibi-studio');
+    if (chibiStudio) {
+      const field = id => chibiStudio.querySelector('#agy-pet-' + id);
+      const urlField = field('url-input');
+      const upload = field('upload');
+      const cutout = field('ai-cutout');
+      const status = message => showStatus(container.querySelector('#agy-pet-status'), message, false);
+      const error = message => showStatus(container.querySelector('#agy-pet-status'), message, true);
+      const current = () => getState().petConfig;
+      const update = patch => saveChibiConfig({ ...current(), ...patch });
 
-    function updatePet(patch, rerender) {
-      const next = { ...getState().petConfig, ...patch };
-      applyTheme({ petConfig: next });
-      if (rerender) renderThemePanels(container);
-    }
-
-    if (petEnEl) petEnEl.addEventListener('change', () => updatePet({ enabled: petEnEl.checked }, false));
-    if (petRoamEl) petRoamEl.addEventListener('change', () => updatePet({ roam: petRoamEl.checked }, false));
-    if (petSpeechEl) petSpeechEl.addEventListener('change', () => updatePet({ speech: petSpeechEl.checked }, false));
-    if (petEyeEl) petEyeEl.addEventListener('change', () => updatePet({ eyeTrack: petEyeEl.checked }, false));
-    if (petWellEl) petWellEl.addEventListener('change', () => updatePet({ wellnessReminder: petWellEl.checked }, false));
-    if (petSizeEl) {
-      petSizeEl.addEventListener('input', () => {
-        const v = parseInt(petSizeEl.value, 10);
-        if (petSizeVal) petSizeVal.textContent = v + 'px';
-        updatePet({ size: v }, false);
+      field('enabled').addEventListener('change', event => {
+        update({ enabled: event.target.checked });
+        renderThemePanels(container);
+        container.querySelector('#agy-pet-enabled')?.focus({ preventScroll: true });
       });
-    }
-    if (petPosReset) {
-      petPosReset.addEventListener('click', () => {
-        updatePet({ posRight: null, posBottom: null }, false);
-        showStatus(petStatus, 'Đã đưa Pet chính về góc phải dưới!', false);
+      field('name').addEventListener('change', event => {
+        update({ name: event.target.value });
+        event.target.value = current().name;
+      });
+      field('mode').addEventListener('change', event => update({ mode: event.target.value }));
+      field('accessory').addEventListener('change', event => update({ accessory: event.target.value }));
+      field('size').addEventListener('input', event => {
+        field('size-val').textContent = event.target.value + 'px';
+        update({ size: event.target.valueAsNumber });
+      });
+      chibiStudio.querySelectorAll('[data-chibi-type]').forEach(button => {
+        button.addEventListener('click', () => {
+          window.__AGY_CHIBI_IMAGE_OP__ = null;
+          update({ type: button.dataset.chibiType });
+          renderThemePanels(container);
+        });
+      });
+      function useImage(image, message) {
+        update({ type: 'custom', customImage: image });
+        if (chibiStudio.isConnected) renderThemePanels(container);
+        status(message);
+      }
+      function applyUrl() {
+        const url = urlField.value.trim();
+        if (!/^https?:\/\/.+/i.test(url) || !urlField.validity.valid) {
+          error('Nhập URL ảnh bắt đầu bằng https:// hoặc http://.');
+          return;
+        }
+        window.__AGY_CHIBI_IMAGE_OP__ = null;
+        useImage(url, 'Đã chọn ảnh Chibi.');
+      }
+      field('url-apply').addEventListener('click', applyUrl);
+      urlField.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          applyUrl();
+        }
+      });
+      upload.addEventListener('change', () => {
+        const file = upload.files[0];
+        if (!file) return;
+        upload.value = '';
+        if (!/^image\/(?:png|jpe?g|webp|gif|svg\+xml)$/i.test(file.type)) {
+          error('Chọn tệp PNG, JPEG, WebP, GIF hoặc SVG.');
+          return;
+        }
+        const op = window.__AGY_CHIBI_IMAGE_OP__ = Symbol();
+        status('Đang đọc ảnh…');
+        compressPetFile(file, dataUrl => {
+          if (window.__AGY_CHIBI_IMAGE_OP__ !== op) return;
+          if (!dataUrl) {
+            error('Không đọc được tệp ảnh.');
+            return;
+          }
+          useImage(persistUploadedAsset(dataUrl, 'pet'), 'Đã tải ảnh Chibi.');
+        });
+      });
+      cutout.addEventListener('click', async () => {
+        if (!hasDaemonAiRemoveBg()) {
+          error('Khởi động Antigravity qua daemon để dùng AI tách nền.');
+          return;
+        }
+        const image = urlField.value.trim() || current().customImage;
+        if (!image) {
+          error('Chọn ảnh trước khi tách nền.');
+          return;
+        }
+        if (urlField.value.trim() && !urlField.validity.valid) {
+          error('URL ảnh không hợp lệ.');
+          return;
+        }
+        let input;
+        if (/^https?:\/\//i.test(image)) input = { url: image };
+        else {
+          const dataUrl = image.startsWith('user-asset://') ? window.__AGY_USER_ASSET_DATA__[image] : image;
+          if (!isValidImageUrl(dataUrl)) {
+            requestUserAssets([image]);
+            error('Ảnh đang được nạp. Thử lại sau khi ảnh xuất hiện.');
+            return;
+          }
+          if (/^data:image\/(gif|svg\+xml);/i.test(dataUrl)) {
+            error('AI tách nền hỗ trợ ảnh tĩnh PNG, JPEG và WebP.');
+            return;
+          }
+          input = { dataUrl };
+        }
+        const op = window.__AGY_CHIBI_IMAGE_OP__ = Symbol();
+        cutout.disabled = true;
+        status('Đang tách chủ thể bằng AI…');
+        const result = await removeSubjectBackgroundRemote({ ...input, maxDim: 512, preferPng: false, force: true, pad: 2 });
+        cutout.disabled = false;
+        if (window.__AGY_CHIBI_IMAGE_OP__ !== op) return;
+        if (result?.ok && result.dataUrl) {
+          useImage(persistUploadedAsset(result.dataUrl, 'pet'), 'Đã tách nền ảnh Chibi.');
+        } else {
+          error(result?.error || 'Không tách được nền ảnh.');
+        }
+      });
+      field('reset-progress').addEventListener('click', () => {
+        update({ ...CHIBI_PROGRESS_DEFAULTS, statsAt: Date.now(), accessory: 'auto' });
+        field('accessory').value = 'auto';
+        field('reset-progress').closest('details').open = false;
+        status('Đã đặt lại tiến trình Chibi.');
       });
     }
 
@@ -6482,11 +6540,6 @@
     const roofAutoTrimEl = container.querySelector('#agy-roof-auto-trim');
     const roofRmbgEl = container.querySelector('#agy-roof-rmbg');
     const roofOpenStudioEl = container.querySelector('#agy-roof-open-studio');
-    const petAutoTrimEl = container.querySelector('#agy-pet-auto-trim');
-    const petRmbgEl = container.querySelector('#agy-pet-rmbg');
-
-    if (petAutoTrimEl) petAutoTrimEl.addEventListener('change', () => { window.__AGY_PET_TRIM__ = petAutoTrimEl.checked; });
-    if (petRmbgEl) petRmbgEl.addEventListener('change', () => { window.__AGY_PET_RMBG__ = petRmbgEl.checked; });
     if (roofAutoTrimEl) roofAutoTrimEl.addEventListener('change', () => { window.__AGY_ROOF_TRIM__ = roofAutoTrimEl.checked; });
     if (roofRmbgEl) roofRmbgEl.addEventListener('change', () => { window.__AGY_ROOF_RMBG__ = roofRmbgEl.checked; });
     if (roofOpenStudioEl) roofOpenStudioEl.addEventListener('change', () => { window.__AGY_ROOF_OPEN_STUDIO__ = roofOpenStudioEl.checked; });
@@ -6670,139 +6723,6 @@
         }
       });
     }
-    container.querySelectorAll('.agy-pet-type-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const pType = btn.dataset.petType || 'black_cat';
-        updatePet({ type: pType, enabled: true }, true);
-      });
-    });
-    container.querySelectorAll('.agy-pet-pers-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const pers = btn.dataset.pers || 'gentle';
-        updatePet({ personality: pers }, true);
-      });
-    });
-    if (petPersonaSave) {
-      petPersonaSave.addEventListener('click', () => {
-        updatePet({
-          name: petNameInput ? petNameInput.value.trim() : '',
-          customLines: petCustomLinesEl ? petCustomLinesEl.value.trim() : ''
-        }, false);
-        showStatus(petStatus, 'Đã lưu tên & câu thoại nhân vật!', false);
-      });
-    }
-    async function processMainPetDataUrl(rawDataUrl, preAiCut) {
-      const wantTrim = petAutoTrimEl ? petAutoTrimEl.checked : (window.__AGY_PET_TRIM__ !== false);
-      const wantRmbg = petRmbgEl ? petRmbgEl.checked : (window.__AGY_PET_RMBG__ !== false);
-      const isAnim = rawDataUrl.startsWith('data:image/gif') || rawDataUrl.startsWith('data:image/svg+xml');
-      if (!isAnim && wantRmbg && !preAiCut && hasDaemonAiRemoveBg()) {
-        showStatus(petStatus, '✨ Đang tách chủ thể bằng AI...', false);
-        const aiRes = await removeSubjectBackgroundRemote({
-          dataUrl: rawDataUrl,
-          maxDim: 512,
-          preferPng: false,
-          force: true,
-          pad: 2
-        });
-        if (aiRes && aiRes.ok && aiRes.dataUrl) {
-          const ref = persistUploadedAsset(aiRes.dataUrl, 'pet');
-          updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
-          const stEl = container.querySelector('#agy-pet-status');
-          const kb = Math.round((aiRes.dataUrl.length * 0.75) / 1024);
-          showStatus(stEl, `✨ Đã tách chủ thể AI (${aiRes.width}×${aiRes.height}px, ~${kb} KB)!`, false);
-          return;
-        }
-      }
-      if (!isAnim && preAiCut) {
-        const ref = persistUploadedAsset(rawDataUrl, 'pet');
-        updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
-        const stEl = container.querySelector('#agy-pet-status');
-        const kb = Math.round((rawDataUrl.length * 0.75) / 1024);
-        showStatus(stEl, `✨ Đã tách chủ thể AI (~${kb} KB)!`, false);
-        return;
-      }
-      if (!isAnim && (wantTrim || wantRmbg)) {
-        showStatus(petStatus, 'Đang tự cắt phần thừa...', false);
-        const out = await autoTrimAndCutoutDataUrl(rawDataUrl, {
-          autoTrim: wantTrim,
-          removeBg: wantRmbg,
-          maxDim: 512,
-          pad: 2,
-          preferPng: false
-        });
-        const finalUrl = out.dataUrl || rawDataUrl;
-        const ref = persistUploadedAsset(finalUrl, 'pet');
-        updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
-        const stEl = container.querySelector('#agy-pet-status');
-        const kb = Math.round((finalUrl.length * 0.75) / 1024);
-        if (wantRmbg && !hasDaemonAiRemoveBg()) {
-          showStatus(stEl, 'Cần khởi động lại Antigravity để bật AI tách chủ thể ảnh chụp.', true);
-        } else {
-          showStatus(stEl, out.trimmed ? `Đã cắt phần thừa (${out.width}×${out.height}px, ~${kb} KB)!` : `Đã lưu Pet (~${kb} KB)!`, false);
-        }
-      } else {
-        const ref = persistUploadedAsset(rawDataUrl, 'pet');
-        updatePet({ type: 'custom', customImage: ref, enabled: true }, true);
-      }
-    }
-    if (petUploadEl) {
-      petUploadEl.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        showStatus(petStatus, 'Đang tải Pet riêng...', false);
-        const reader = new FileReader();
-        reader.onload = () => processMainPetDataUrl(String(reader.result || ''), false);
-        reader.readAsDataURL(file);
-        e.target.value = '';
-      });
-    }
-    async function applyPetUrl() {
-      if (!petUrlInput) return;
-      const url = petUrlInput.value.trim();
-      if (!isValidImageUrl(url)) {
-        showStatus(petStatus, 'Link Pet cần bắt đầu bằng https:// hoặc http://', true);
-        return;
-      }
-      const wantTrim = petAutoTrimEl ? petAutoTrimEl.checked : (window.__AGY_PET_TRIM__ !== false);
-      const wantRmbg = petRmbgEl ? petRmbgEl.checked : (window.__AGY_PET_RMBG__ !== false);
-      if (!wantTrim && !wantRmbg) {
-        updatePet({ type: 'custom', customImage: url, enabled: true }, true);
-        return;
-      }
-      if (wantRmbg && hasDaemonAiRemoveBg()) {
-        showStatus(petStatus, '✨ Đang tải link & tách chủ thể bằng AI...', false);
-        const aiRes = await removeSubjectBackgroundRemote({
-          url,
-          maxDim: 512,
-          preferPng: false,
-          force: true,
-          pad: 2
-        });
-        if (aiRes && aiRes.ok && aiRes.dataUrl) {
-          await processMainPetDataUrl(aiRes.dataUrl, true);
-          return;
-        }
-      }
-      showStatus(petStatus, 'Đang tải & cắt phần thừa từ link...', false);
-      const fetched = await fetchRemoteImageAsDataUrl(url);
-      if (!fetched.ok || !fetched.dataUrl) {
-        updatePet({ type: 'custom', customImage: url, enabled: true }, true);
-        const stEl = container.querySelector('#agy-pet-status');
-        showStatus(stEl, fetched.corsBlocked ? 'Đã hiện ảnh gốc (khởi động lại app để bật tách AI & vượt CORS).' : (fetched.error || 'Đã hiện ảnh gốc.'), true);
-        return;
-      }
-      await processMainPetDataUrl(fetched.dataUrl, false);
-    }
-    if (petUrlApply) petUrlApply.addEventListener('click', applyPetUrl);
-    if (petUrlInput) {
-      petUrlInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          applyPetUrl();
-        }
-      });
-    }
-
     // --- Custom Bubble Live Editor ---
     const cbEnabledEl = container.querySelector('#agy-cb-enabled');
     const cbResetBtn = container.querySelector('#agy-cb-reset');
@@ -7388,7 +7308,7 @@
       if (m.type === 'childList') {
         const t = m.target;
         // Skip high-frequency chat token streaming, composer typing & chat pet particles
-        if (t && t.nodeType === 1 && t.closest && (t.closest('[data-testid="agent-response"]') || t.closest('.surface-composer') || t.closest('#agy-chat-pet-root') || t.closest('#agy-roof-pet-root') || t.closest('#agy-pet-portal-layer'))) {
+        if (t && t.nodeType === 1 && t.closest && (t.closest('[data-testid="agent-response"]') || t.closest('.surface-composer') || t.closest('#agy-chibi-stage') || t.closest('#agy-roof-pet-root') || t.closest('#agy-pet-portal-layer'))) {
           continue;
         }
         relevantChildChange = true;
@@ -7403,7 +7323,8 @@
 
   function boot() {
     clearTitleBarTimers();
-    destroyChatPet();
+    destroyChibiPet();
+    destroyLegacyChatPet();
     destroyRoofPet();
     const portalLayer = document.getElementById('agy-pet-portal-layer');
     if (portalLayer) portalLayer.remove();
